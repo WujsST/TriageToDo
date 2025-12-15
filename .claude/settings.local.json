@@ -1,7 +1,9 @@
 {
   "permissions": {
     "allow": [
-      "WebSearch"
+      "WebSearch",
+      "Bash(gh auth login)",
+      "Bash(gh repo create:*)"
     ],
     "deny": [],
     "ask": []
