@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<model name="TriageToDo" userDefinedModelVersionIdentifier="" type="com.apple.IDECoreDataModeler.DataModel" documentVersion="1.6" lastSavedToolsVersion="22522" systemVersion="23D56" minimumToolsVersion="9.0" macOSVersion="13.2" iOSVersion="16.2">
+    <entity name="TaskEntity" representedClassName="TaskEntity" codeGenerationType="class">
+        <attribute name="id" attributeType="UUID" usesScalarValueType="NO" isOptional="NO" isTransient="NO" indexed="YES"/>
+        <attribute name="title" attributeType="String" usesScalarValueType="NO" isOptional="NO" isTransient="NO"/>
+        <attribute name="task_description" attributeType="String" usesScalarValueType="NO" isOptional="YES" isTransient="NO"/>
+        <attribute name="created_at" attributeType="Date" usesScalarValueType="NO" isOptional="NO" isTransient="NO"/>
+        <attribute name="is_focus" attributeType="Boolean" usesScalarValueType="YES" defaultValueString="NO" isOptional="NO" isTransient="NO"/>
+        <attribute name="priority_order" attributeType="Integer 16" usesScalarValueType="YES" defaultValueString="0" isOptional="NO" isTransient="NO"/>
+        <attribute name="is_queued" attributeType="Boolean" usesScalarValueType="YES" defaultValueString="NO" isOptional="NO" isTransient="NO"/>
+        <attribute name="state" attributeType="String" usesScalarValueType="NO" isOptional="NO" isTransient="NO"/>
+        <relationship name="timeEntries" destinationEntity="TimeEntryEntity" inverseName="task" inverseEntity="TimeEntryEntity" toMany="YES" deletionRule="Cascade" ordered="YES"/>
+    </entity>
+    <entity name="TimeEntryEntity" representedClassName="TimeEntryEntity" codeGenerationType="class">
+        <attribute name="id" attributeType="UUID" usesScalarValueType="NO" isOptional="NO" isTransient="NO" indexed="YES"/>
+        <attribute name="start_time" attributeType="Date" usesScalarValueType="NO" isOptional="NO" isTransient="NO"/>
+        <attribute name="end_time" attributeType="Date" usesScalarValueType="NO" isOptional="YES" isTransient="NO"/>
+        <attribute name="total_duration" attributeType="Float" usesScalarValueType="YES" defaultValueString="0.0" isOptional="NO" isTransient="NO"/>
+        <relationship name="task" destinationEntity="TaskEntity" inverseName="timeEntries" inverseEntity="TaskEntity" toMany="NO" deletionRule="Nullify"/>
+    </entity>
+</model>

@@ -1,0 +1,37 @@
+import Foundation
+
+/// Configuration for Supabase connection
+/// SETUP INSTRUCTIONS:
+/// 1. Copy this file and rename to Config.swift
+/// 2. Replace YOUR_SUPABASE_URL and YOUR_SUPABASE_ANON_KEY with your actual values
+/// 3. Get credentials from: https://supabase.com/dashboard → Your Project → Settings → API
+struct Config {
+    /// Your Supabase project URL
+    /// Example: "https://xxxxxxxxxxxxx.supabase.co"
+    static let supabaseURL = "YOUR_SUPABASE_URL"
+
+    /// Your Supabase anonymous/public key
+    /// Example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+    static let supabaseAnonKey = "YOUR_SUPABASE_ANON_KEY"
+
+    // MARK: - Validation
+
+    static var isConfigured: Bool {
+        return !supabaseURL.contains("YOUR_") && !supabaseAnonKey.contains("YOUR_")
+    }
+
+    static func validate() {
+        guard isConfigured else {
+            fatalError("""
+                ⚠️ Supabase not configured!
+
+                Please update Config.swift with your Supabase credentials:
+                1. Go to: https://supabase.com/dashboard
+                2. Select your project
+                3. Settings → API
+                4. Copy Project URL and anon public key
+                5. Replace values in Config.swift
+                """)
+        }
+    }
+}

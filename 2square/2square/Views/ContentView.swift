@@ -1,0 +1,57 @@
+//
+//  ContentView.swift
+//  2square
+//
+//  Created by Dawid Stępień on 05/12/2025.
+//
+
+import SwiftUI
+import Supabase
+
+struct ContentView: View {
+    @EnvironmentObject var authService: AuthService
+    @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = false
+
+    private let taskService: TaskServiceProtocol
+
+    init() {
+        self.taskService = TaskService(taskRepository: TaskRepository())
+    }
+
+    var body: some View {
+        Group {
+            if authService.isAuthenticated {
+                // User is logged in
+                if hasCompletedOnboarding {
+                    // Returning user → Main app
+                    TodoListView()
+                        .transition(.opacity)
+                } else {
+                    // First-time user → Onboarding
+                    OnboardingView(
+                        taskService: taskService,
+                        onComplete: {
+                            hasCompletedOnboarding = true
+                        }
+                    )
+                    .transition(.slide)
+                }
+            } else {
+                // User not logged in → Auth screens
+                AuthenticationView(authService: authService)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeInOut(duration: 0.3), value: authService.isAuthenticated)
+    }
+}
+
+struct ContentView_Previews: PreviewProvider {
+    static var previews: some View {
+        ContentView()
+            .environmentObject(AuthService(supabase: SupabaseClient(
+                supabaseURL: URL(string: Config.supabaseURL)!,
+                supabaseKey: Config.supabaseAnonKey
+            )))
+    }
+}
