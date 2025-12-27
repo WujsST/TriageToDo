@@ -36,50 +36,50 @@ tracking_system: file-system
 story_location: '{project-root}/docs/sprint-artifacts'
 
 development_status:
-  epic-1: contexted
-  1-1-project-initialization-dependency-setup: review
-  1-2-core-data-stack-implementation: backlog
-  1-3-initial-service-layer-dependency-injection: backlog
-  1-4-basic-app-permissions: backlog
+  epic-1: done
+  1-1-project-initialization-dependency-setup: done
+  1-2-core-data-stack-implementation: done
+  1-3-initial-service-layer-dependency-injection: done
+  1-4-basic-app-permissions: done
   epic-1-retrospective: optional
-  epic-2: backlog
-  2-1-user-authentication-views: backlog
-  2-2-implement-email-password-social-auth: backlog
-  2-3-onboarding-tutorial: backlog
-  2-4-onboarding-quiz: backlog
+  epic-2: done
+  2-1-user-authentication-views: done
+  2-2-implement-email-password-social-auth: done
+  2-3-onboarding-tutorial: done
+  2-4-onboarding-quiz: done
   epic-2-retrospective: optional
   epic-3: backlog
-  3-1-manual-task-creation-display: backlog
-  3-2-edit-and-delete-tasks: backlog
-  3-3-implement-triage-checkbox-ui-logic: backlog
-  3-4-enforce-single-in-progress-task: backlog
-  3-5-task-limits-and-queue: backlog
+  3-1-manual-task-creation-display: ready-for-dev
+  3-2-edit-and-delete-tasks: ready-for-dev
+  3-3-implement-triage-checkbox-ui-logic: ready-for-dev
+  3-4-enforce-single-in-progress-task: ready-for-dev
+  3-5-task-limits-and-queue: ready-for-dev
   epic-3-retrospective: optional
   epic-4: backlog
-  4-1-brain-dump-ui: backlog
-  4-2-voice-recording-and-local-storage: backlog
-  4-3-secure-ai-processing-via-edge-functions: backlog
-  4-4-ai-task-extraction-and-categorization: backlog
-  4-5-voice-data-privacy: backlog
+  4-1-brain-dump-ui: ready-for-dev
+  4-2-voice-recording-and-local-storage: ready-for-dev
+  4-3-secure-ai-processing-via-edge-functions: ready-for-dev
+  4-4-ai-task-extraction-and-categorization: ready-for-dev
+  4-5-voice-data-privacy: ready-for-dev
   epic-4-retrospective: optional
   epic-5: backlog
-  5-1-prioritization-screen: backlog
-  5-2-main-execution-focus-screen: backlog
+  5-1-prioritization-screen: ready-for-dev
+  5-2-main-execution-focus-screen: ready-for-dev
   epic-5-retrospective: optional
   epic-6: backlog
-  6-1-automatic-timer-on-state-change: backlog
-  6-2-real-time-timer-display: backlog
-  6-3-manual-time-adjustment-crash-recovery: backlog
-  6-4-basic-weekly-stats-dashboard: backlog
+  6-1-automatic-timer-on-state-change: ready-for-dev
+  6-2-real-time-timer-display: ready-for-dev
+  6-3-manual-time-adjustment-crash-recovery: ready-for-dev
+  6-4-basic-weekly-stats-dashboard: ready-for-dev
   epic-6-retrospective: optional
   epic-7: backlog
-  7-1-implement-subscription-tiers-feature-gating: backlog
-  7-2-in-app-purchase-with-storekit-2: backlog
-  7-3-subscription-state-management: backlog
-  7-4-voice-usage-limits-and-warnings: backlog
-  7-5-pro-tier-analytics: backlog
+  7-1-implement-subscription-tiers-feature-gating: ready-for-dev
+  7-2-in-app-purchase-with-storekit-2: ready-for-dev
+  7-3-subscription-state-management: ready-for-dev
+  7-4-voice-usage-limits-and-warnings: ready-for-dev
+  7-5-pro-tier-analytics: ready-for-dev
   epic-7-retrospective: optional
   epic-8: backlog
-  8-1-queue-offline-voice-recordings: backlog
-  8-2-background-sync-processing: backlog
+  8-1-queue-offline-voice-recordings: ready-for-dev
+  8-2-background-sync-processing: ready-for-dev
   epic-8-retrospective: optional
