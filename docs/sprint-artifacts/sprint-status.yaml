@@ -48,8 +48,8 @@ development_status:
   2-3-onboarding-tutorial: done
   2-4-onboarding-quiz: done
   epic-2-retrospective: optional
-  epic-3: backlog
-  3-1-manual-task-creation-display: ready-for-dev
+  epic-3: in-progress
+  3-1-manual-task-creation-display: review
   3-2-edit-and-delete-tasks: ready-for-dev
   3-3-implement-triage-checkbox-ui-logic: ready-for-dev
   3-4-enforce-single-in-progress-task: ready-for-dev
