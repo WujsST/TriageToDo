@@ -16,12 +16,54 @@ class TaskRepository {
         CoreDataStack.shared.saveContext()
     }
 
+    func createTask(
+        id: UUID,
+        title: String,
+        description: String?,
+        category: String,
+        state: String,
+        isFocus: Bool,
+        priorityOrder: Int16,
+        isQueued: Bool,
+        userId: String
+    ) -> TaskEntity {
+        let task = TaskEntity(context: viewContext)
+        task.id = id
+        task.title = title
+        task.task_description = description
+        task.category = category
+        task.state = state
+        task.is_focus = isFocus
+        task.priority_order = priorityOrder
+        task.is_queued = isQueued
+        task.user_id = userId
+        task.created_at = Date()
+        task.updated_at = nil
+        task.completed_at = nil
+
+        CoreDataStack.shared.saveContext()
+        return task
+    }
+
     func getAllTasks() -> [TaskEntity] {
         let request: NSFetchRequest<TaskEntity> = TaskEntity.fetchRequest()
         do {
             return try viewContext.fetch(request)
         } catch {
             print("Error fetching tasks: \(error)")
+            return []
+        }
+    }
+
+    func getTasksForUser(userId: String) -> [TaskEntity] {
+        let request: NSFetchRequest<TaskEntity> = TaskEntity.fetchRequest()
+        request.predicate = NSPredicate(format: "user_id == %@", userId)
+        request.sortDescriptors = [NSSortDescriptor(key: "created_at", ascending: false)]
+
+        do {
+            return try viewContext.fetch(request)
+        } catch {
+            print("Error fetching tasks for user: \(error)")
             return []
         }
     }

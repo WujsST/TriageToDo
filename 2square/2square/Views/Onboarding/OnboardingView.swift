@@ -253,7 +253,10 @@ private struct OnboardingQuizPage: View {
 // MARK: - Preview
 #Preview {
     OnboardingView(
-        taskService: TaskService(taskRepository: TaskRepository()),
+        taskService: TaskService(
+            taskRepository: TaskRepository(),
+            authService: AuthService(supabase: SupabaseClientProvider.shared.client)
+        ),
         onComplete: {
             print("Onboarding completed")
         }

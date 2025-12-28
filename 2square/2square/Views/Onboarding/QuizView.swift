@@ -215,5 +215,10 @@ struct QuizView: View {
 
 // MARK: - Preview
 #Preview {
-    QuizView(taskService: TaskService(taskRepository: TaskRepository()))
+    QuizView(
+        taskService: TaskService(
+            taskRepository: TaskRepository(),
+            authService: AuthService(supabase: SupabaseClientProvider.shared.client)
+        )
+    )
 }

@@ -1,0 +1,125 @@
+//
+//  TaskListView.swift
+//  2square
+//
+//  Created by AI Dev Agent on 27/12/2025.
+//
+
+import SwiftUI
+
+struct TaskListView: View {
+    @StateObject private var viewModel: TaskListViewModel
+    @State private var showingCreateTask = false
+
+    init(taskService: TaskServiceProtocol) {
+        _viewModel = StateObject(wrappedValue: TaskListViewModel(taskService: taskService))
+    }
+
+    var body: some View {
+        NavigationView {
+            ZStack {
+                if viewModel.isEmpty {
+                    EmptyStateView()
+                } else {
+                    taskList
+                }
+
+                // Error message overlay
+                if let errorMessage = viewModel.errorMessage {
+                    VStack {
+                        Spacer()
+                        Text(errorMessage)
+                            .font(.subheadline)
+                            .foregroundColor(.white)
+                            .padding()
+                            .background(Color.red)
+                            .cornerRadius(8)
+                            .padding()
+                    }
+                }
+            }
+            .navigationTitle("Tasks")
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button(action: {
+                        showingCreateTask = true
+                    }) {
+                        Image(systemName: "plus.circle.fill")
+                            .font(.title2)
+                    }
+                }
+            }
+            .sheet(isPresented: $showingCreateTask) {
+                CreateTaskView(taskService: viewModel.taskService)
+            }
+            .refreshable {
+                await viewModel.refreshTasks()
+            }
+            .task {
+                await viewModel.fetchTasks()
+            }
+        }
+    }
+
+    private var taskList: some View {
+        List {
+            ForEach(TaskCategory.allCases, id: \.self) { category in
+                if viewModel.hasTasksInCategory(category) {
+                    Section {
+                        ForEach(viewModel.tasksForCategory(category)) { task in
+                            TaskRowView(task: task)
+                                .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12))
+                                .listRowSeparator(.hidden)
+                        }
+                    } header: {
+                        HStack {
+                            Text(category.icon)
+                            Text(category.rawValue)
+                                .font(.headline)
+                            Text("(\(viewModel.taskCountForCategory(category)))")
+                                .font(.subheadline)
+                                .foregroundColor(.secondary)
+                        }
+                    }
+                }
+            }
+        }
+        .listStyle(.insetGrouped)
+    }
+}
+
+// MARK: - Private Extension
+
+private extension TaskListViewModel {
+    var taskService: TaskServiceProtocol {
+        // Expose taskService for CreateTaskView
+        // This is a workaround since we can't directly access private properties
+        // In production, consider dependency injection container
+        TaskService(
+            taskRepository: TaskRepository(),
+            authService: AuthService(supabase: SupabaseClientProvider.shared.client)
+        )
+    }
+}
+
+// MARK: - Preview
+
+struct TaskListView_Previews: PreviewProvider {
+    static var previews: some View {
+        TaskListView(
+            taskService: MockTaskService()
+        )
+    }
+}
+
+// Mock service for previews
+class MockTaskService: TaskServiceProtocol {
+    func createTask(title: String) async throws {}
+    func createTask(title: String, category: String, isFocus: Bool, priorityOrder: Int) async throws -> UUID { UUID() }
+    func createTask(title: String, description: String?, category: TaskCategory) async throws -> TodoTask {
+        TodoTask(title: title, taskDescription: description, category: category, userId: "preview")
+    }
+    func fetchTasks() async throws -> [TodoTask] {
+        TodoTask.samples
+    }
+}

@@ -1,0 +1,86 @@
+//
+//  TaskListViewModel.swift
+//  2square
+//
+//  Created by AI Dev Agent on 27/12/2025.
+//
+
+import Foundation
+import Combine
+
+@MainActor
+class TaskListViewModel: ObservableObject {
+    // MARK: - Published Properties
+
+    @Published var tasks: [TodoTask] = []
+    @Published var groupedTasks: [TaskCategory: [TodoTask]] = [:]
+    @Published var isLoading: Bool = false
+    @Published var errorMessage: String?
+
+    // MARK: - Dependencies
+
+    private let taskService: TaskServiceProtocol
+    private var cancellables = Set<AnyCancellable>()
+
+    // MARK: - Computed Properties
+
+    var isEmpty: Bool {
+        tasks.isEmpty
+    }
+
+    var activeTasks: [TodoTask] {
+        tasks.filter { $0.isActive }
+    }
+
+    // MARK: - Initialization
+
+    init(taskService: TaskServiceProtocol) {
+        self.taskService = taskService
+    }
+
+    // MARK: - Public Methods
+
+    func fetchTasks() async {
+        isLoading = true
+        errorMessage = nil
+
+        do {
+            tasks = try await taskService.fetchTasks()
+            groupTasksByCategory()
+        } catch {
+            errorMessage = "Failed to load tasks: \(error.localizedDescription)"
+            tasks = []
+            groupedTasks = [:]
+        }
+
+        isLoading = false
+    }
+
+    func refreshTasks() async {
+        await fetchTasks()
+    }
+
+    func groupTasksByCategory() {
+        // Group tasks by category
+        let grouped = Dictionary(grouping: tasks, by: { $0.category })
+
+        // Sort tasks within each category by creation date (newest first)
+        self.groupedTasks = grouped.mapValues { tasks in
+            tasks.sorted { $0.createdAt > $1.createdAt }
+        }
+    }
+
+    // MARK: - Category Helpers
+
+    func tasksForCategory(_ category: TaskCategory) -> [TodoTask] {
+        groupedTasks[category] ?? []
+    }
+
+    func taskCountForCategory(_ category: TaskCategory) -> Int {
+        tasksForCategory(category).count
+    }
+
+    func hasTasksInCategory(_ category: TaskCategory) -> Bool {
+        taskCountForCategory(category) > 0
+    }
+}

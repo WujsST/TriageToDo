@@ -15,7 +15,11 @@ struct ContentView: View {
     private let taskService: TaskServiceProtocol
 
     init() {
-        self.taskService = TaskService(taskRepository: TaskRepository())
+        // Initialize TaskService with dependencies
+        let taskRepository = TaskRepository()
+        let supabase = SupabaseClientProvider.shared.client
+        let authService = AuthService(supabase: supabase)
+        self.taskService = TaskService(taskRepository: taskRepository, authService: authService)
     }
 
     var body: some View {
@@ -23,8 +27,8 @@ struct ContentView: View {
             if authService.isAuthenticated {
                 // User is logged in
                 if hasCompletedOnboarding {
-                    // Returning user → Main app
-                    TodoListView()
+                    // Returning user → Main app (Task List)
+                    TaskListView(taskService: taskService)
                         .transition(.opacity)
                 } else {
                     // First-time user → Onboarding
