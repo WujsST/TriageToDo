@@ -1,6 +1,6 @@
 # Story 3.1: Manual Task Creation & Display
 
-Status: review
+Status: done
 
 ## Story
 
