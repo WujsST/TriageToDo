@@ -16,6 +16,7 @@ class TaskListViewModel: ObservableObject {
     @Published var groupedTasks: [TaskCategory: [TodoTask]] = [:]
     @Published var isLoading: Bool = false
     @Published var errorMessage: String?
+    @Published var showCompletedTasks: Bool = true
 
     // MARK: - Dependencies
 
@@ -61,13 +62,21 @@ class TaskListViewModel: ObservableObject {
     }
 
     func groupTasksByCategory() {
+        // Filter tasks based on showCompletedTasks setting
+        let tasksToGroup = showCompletedTasks ? tasks : activeTasks
+
         // Group tasks by category
-        let grouped = Dictionary(grouping: tasks, by: { $0.category })
+        let grouped = Dictionary(grouping: tasksToGroup, by: { $0.category })
 
         // Sort tasks within each category by creation date (newest first)
         self.groupedTasks = grouped.mapValues { tasks in
             tasks.sorted { $0.createdAt > $1.createdAt }
         }
+    }
+
+    func toggleShowCompleted() {
+        showCompletedTasks.toggle()
+        groupTasksByCategory()
     }
 
     // MARK: - Category Helpers

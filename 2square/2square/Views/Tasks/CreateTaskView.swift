@@ -69,6 +69,12 @@ struct CreateTaskView: View {
                     }
                     .disabled(!viewModel.canSave || viewModel.isLoading)
                 }
+
+                ToolbarItem(placement: .keyboard) {
+                    Button("Done") {
+                        titleFieldFocused = false
+                    }
+                }
             }
             .onAppear {
                 titleFieldFocused = true
@@ -114,8 +120,8 @@ struct CreateTaskView: View {
             try? await Task.sleep(nanoseconds: 800_000_000)
             dismiss()
         } catch {
-            // Error is already set in viewModel
-            print("Error creating task: \(error)")
+            // Error is already set in viewModel.errorMessage
+            // Silently handle - user sees error in form
         }
     }
 }

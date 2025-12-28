@@ -8,6 +8,8 @@
 import SwiftUI
 
 struct EmptyStateView: View {
+    @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = false
+
     var body: some View {
         VStack(spacing: 20) {
             // Icon
@@ -26,6 +28,15 @@ struct EmptyStateView: View {
                 .font(.body)
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)
+
+            // Optional onboarding link (only show if not completed)
+            if !hasCompletedOnboarding {
+                Text("Or complete the onboarding quiz to get started")
+                    .font(.subheadline)
+                    .foregroundColor(.blue)
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 8)
+            }
         }
         .padding(40)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

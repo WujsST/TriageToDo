@@ -58,6 +58,14 @@ struct TaskListView: View {
             .task {
                 await viewModel.fetchTasks()
             }
+            .onChange(of: showingCreateTask) { _, isShowing in
+                // Refresh task list when sheet is dismissed
+                if !isShowing {
+                    Task {
+                        await viewModel.refreshTasks()
+                    }
+                }
+            }
         }
     }
 
