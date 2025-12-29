@@ -130,6 +130,19 @@ class TaskService: TaskServiceProtocol {
             throw TaskServiceError.unauthorized
         }
 
+        // Enforce single in-progress task rule
+        if newState == .inProgress {
+            // Check if another task is already in progress (excluding current task)
+            if let existingInProgressTask = taskRepository.getInProgressTaskForUser(
+                userId: currentUser.id.uuidString,
+                excludingTaskId: taskId
+            ) {
+                throw TaskServiceError.multipleInProgressTasks(
+                    currentTaskTitle: existingInProgressTask.title ?? "Untitled"
+                )
+            }
+        }
+
         // Update task state
         taskEntity.state = newState.rawValue
 
@@ -197,6 +210,7 @@ enum TaskServiceError: LocalizedError {
     case taskNotFound
     case unauthorized
     case invalidInput(String)
+    case multipleInProgressTasks(currentTaskTitle: String)
 
     var errorDescription: String? {
         switch self {
@@ -208,6 +222,8 @@ enum TaskServiceError: LocalizedError {
             return "You don't have permission to modify this task."
         case .invalidInput(let message):
             return message
+        case .multipleInProgressTasks(let currentTaskTitle):
+            return "Only ONE task can be in progress at a time. Complete or pause '\(currentTaskTitle)' first."
         }
     }
 }

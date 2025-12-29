@@ -66,6 +66,11 @@ struct TaskListView: View {
                     }
                 }
             }
+            .alert("Only One Task at a Time", isPresented: $viewModel.showAlert) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(viewModel.alertMessage)
+            }
         }
     }
 

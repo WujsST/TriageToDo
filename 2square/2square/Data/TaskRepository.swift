@@ -90,4 +90,31 @@ class TaskRepository {
             return nil
         }
     }
+
+    func getInProgressTaskForUser(userId: String, excludingTaskId: UUID? = nil) -> TaskEntity? {
+        let request: NSFetchRequest<TaskEntity> = TaskEntity.fetchRequest()
+
+        if let excludingId = excludingTaskId {
+            request.predicate = NSPredicate(
+                format: "user_id == %@ AND state == %@ AND id != %@",
+                userId,
+                TodoTaskState.inProgress.rawValue,
+                excludingId as CVarArg
+            )
+        } else {
+            request.predicate = NSPredicate(
+                format: "user_id == %@ AND state == %@",
+                userId,
+                TodoTaskState.inProgress.rawValue
+            )
+        }
+        request.fetchLimit = 1
+
+        do {
+            return try viewContext.fetch(request).first
+        } catch {
+            print("Error fetching in-progress task: \(error)")
+            return nil
+        }
+    }
 }
