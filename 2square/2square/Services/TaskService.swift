@@ -3,10 +3,12 @@ import Foundation
 class TaskService: TaskServiceProtocol {
     private let taskRepository: TaskRepository
     private let authService: AuthServiceProtocol
+    private let timeTrackingService: TimeTrackingService
 
-    init(taskRepository: TaskRepository, authService: AuthServiceProtocol) {
+    init(taskRepository: TaskRepository, authService: AuthServiceProtocol, timeTrackingService: TimeTrackingService? = nil) {
         self.taskRepository = taskRepository
         self.authService = authService
+        self.timeTrackingService = timeTrackingService ?? TimeTrackingService()
     }
 
     func createTask(title: String) async throws {
@@ -134,6 +136,9 @@ class TaskService: TaskServiceProtocol {
             throw TaskServiceError.unauthorized
         }
 
+        // Get current state for timer logic
+        let previousState = TodoTaskState(rawValue: taskEntity.state ?? "not_started") ?? .notStarted
+
         // Enforce single in-progress task rule
         if newState == .inProgress {
             // Check if another task is already in progress (excluding current task)
@@ -146,6 +151,13 @@ class TaskService: TaskServiceProtocol {
                 )
             }
         }
+
+        // Handle timer transitions
+        await handleTimerTransition(
+            taskId: taskId,
+            from: previousState,
+            to: newState
+        )
 
         // Update task state
         taskEntity.state = newState.rawValue
@@ -254,6 +266,33 @@ class TaskService: TaskServiceProtocol {
             completedAt: entity.completed_at,
             userId: entity.user_id ?? ""
         )
+    }
+
+    private func handleTimerTransition(taskId: UUID, from previousState: TodoTaskState, to newState: TodoTaskState) async {
+        // ⬜ → ◧: Start timer
+        if previousState == .notStarted && newState == .inProgress {
+            await MainActor.run {
+                timeTrackingService.startTimer(for: taskId)
+            }
+        }
+
+        // ◧ → ◼: Stop timer and save entry
+        if previousState == .inProgress && newState == .completed {
+            if let completedEntry = await MainActor.run(body: {
+                timeTrackingService.stopTimer()
+            }) {
+                await MainActor.run {
+                    timeTrackingService.saveCompletedEntry(completedEntry)
+                }
+            }
+        }
+
+        // ◧ → ⬜: Stop timer without saving (user aborted)
+        if previousState == .inProgress && newState == .notStarted {
+            _ = await MainActor.run {
+                timeTrackingService.stopTimer()
+            }
+        }
     }
 }
 

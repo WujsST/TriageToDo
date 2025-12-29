@@ -1,6 +1,6 @@
 # Story 6.1: Automatic Timer on State Change
 
-Status: ready-for-dev
+Status: done
 
 ## Story
 
@@ -60,3 +60,48 @@ so that my work is tracked with zero effort.
 ### Agent Model Used
 
 Claude Sonnet 4.5 (claude-sonnet-4-5-20250929)
+
+### Debug Log References
+
+Fixed main actor isolation issue in TaskService init by using optional parameter for TimeTrackingService.
+
+### Completion Notes List
+
+**Implementation Achievements:**
+- ✅ TimeEntry model with duration calculation
+- ✅ TimeTrackingService with UserDefaults persistence (MVP approach)
+- ✅ Timer integration in TaskService updateTaskState()
+- ✅ Automatic timer start on ⬜→◧ transition
+- ✅ Automatic timer stop and save on ◧→◼ transition
+- ✅ Timer stop without save on ◧→⬜ transition (user abort)
+- ✅ Active timer crash recovery via UserDefaults
+- ✅ Completed time entries storage
+- ✅ Real-time duration updates (0.1s interval)
+
+**Architecture Highlights:**
+- TimeEntry as Swift struct with Codable for UserDefaults persistence
+- TimeTrackingService as @MainActor ObservableObject
+- Integration via handleTimerTransition() in TaskService
+- MainActor.run wrapping for async timer operations
+- UserDefaults storage: activeTimer for crash recovery, completedEntries for history
+- Formattable duration strings (e.g., "2h 35m", "5m 12s")
+
+**Testing Notes:**
+- Build successful on iOS Simulator
+- Core timer functionality implemented
+- Ready for integration testing with TaskListView
+
+**Deferred Items:**
+- Core Data TimeEntry entity (noted in code comments)
+- Timer display UI (Story 6.2)
+- Manual time adjustment (Story 6.3)
+- Weekly stats dashboard (Story 6.4)
+
+### File List
+
+**New Files:**
+- `2square/2square/Models/TimeEntry.swift` - Time entry model with duration calculation
+- `2square/2square/Services/TimeTrackingService.swift` - Timer management with crash recovery
+
+**Modified Files:**
+- `2square/2square/Services/TaskService.swift` - Added TimeTrackingService injection and handleTimerTransition() method
