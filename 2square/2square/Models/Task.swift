@@ -28,6 +28,15 @@ enum TodoTaskState: String, Codable, CaseIterable {
         case .completed: return "◼"
         }
     }
+
+    /// Returns the next state in the triage workflow
+    func next() -> TodoTaskState {
+        switch self {
+        case .notStarted: return .inProgress
+        case .inProgress: return .completed
+        case .completed: return .completed  // Stay completed (no backward transition)
+        }
+    }
 }
 
 /// Todo task model matching TaskEntity from Core Data

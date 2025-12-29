@@ -114,6 +114,42 @@ class TaskService: TaskServiceProtocol {
         return taskEntityToTask(taskEntity)
     }
 
+    func updateTaskState(_ taskId: UUID, newState: TodoTaskState) async throws -> TodoTask {
+        // Get current user ID
+        guard let currentUser = try await authService.getCurrentUser() else {
+            throw TaskServiceError.authenticationRequired
+        }
+
+        // Fetch the task
+        guard let taskEntity = taskRepository.getTaskById(taskId) else {
+            throw TaskServiceError.taskNotFound
+        }
+
+        // Verify ownership
+        guard taskEntity.user_id == currentUser.id.uuidString else {
+            throw TaskServiceError.unauthorized
+        }
+
+        // Update task state
+        taskEntity.state = newState.rawValue
+
+        // Set completed_at timestamp when completing
+        if newState == .completed && taskEntity.completed_at == nil {
+            taskEntity.completed_at = Date()
+        }
+
+        // Clear completed_at if moving back from completed
+        if newState != .completed && taskEntity.completed_at != nil {
+            taskEntity.completed_at = nil
+        }
+
+        // Save changes
+        try taskRepository.updateTask(taskEntity)
+
+        // Return updated task
+        return taskEntityToTask(taskEntity)
+    }
+
     func deleteTask(_ taskId: UUID) async throws {
         // Get current user ID
         guard let currentUser = try await authService.getCurrentUser() else {

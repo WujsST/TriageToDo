@@ -9,14 +9,20 @@ import SwiftUI
 
 struct TaskRowView: View {
     let task: TodoTask
+    var onCheckboxTap: (() -> Void)? = nil
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            // Triage checkbox placeholder (implemented in Story 3.3)
-            Image(systemName: checkboxIcon)
-                .font(.title2)
-                .foregroundColor(.gray)
-                .frame(width: 24, height: 24)
+            // Triage checkbox
+            Button(action: {
+                onCheckboxTap?()
+            }) {
+                Image(systemName: checkboxIcon)
+                    .font(.title2)
+                    .foregroundColor(checkboxColor)
+                    .frame(width: 24, height: 24)
+            }
+            .buttonStyle(.plain)
 
             VStack(alignment: .leading, spacing: 4) {
                 // Task title
@@ -25,6 +31,7 @@ struct TaskRowView: View {
                     .fontWeight(.semibold)
                     .foregroundColor(.primary)
                     .lineLimit(2)
+                    .strikethrough(task.state == .completed, color: .gray)
 
                 // Task description (if exists)
                 if let description = task.taskDescription, !description.isEmpty {
@@ -61,6 +68,17 @@ struct TaskRowView: View {
             return "square.inset.filled"
         case .completed:
             return "checkmark.square.fill"
+        }
+    }
+
+    private var checkboxColor: Color {
+        switch task.state {
+        case .notStarted:
+            return .gray
+        case .inProgress:
+            return .blue
+        case .completed:
+            return .green
         }
     }
 }

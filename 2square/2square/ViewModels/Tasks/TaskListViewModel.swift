@@ -7,6 +7,7 @@
 
 import Foundation
 import Combine
+import UIKit
 
 @MainActor
 class TaskListViewModel: ObservableObject {
@@ -77,6 +78,34 @@ class TaskListViewModel: ObservableObject {
     func toggleShowCompleted() {
         showCompletedTasks.toggle()
         groupTasksByCategory()
+    }
+
+    func toggleTaskState(_ task: TodoTask) async {
+        let currentState = task.state
+        let nextState = currentState.next()
+
+        // Provide haptic feedback based on transition
+        let impact: UIImpactFeedbackGenerator
+        if currentState == .notStarted {
+            // Light haptic for ⬜→◧
+            impact = UIImpactFeedbackGenerator(style: .light)
+        } else {
+            // Medium haptic for ◧→◼
+            impact = UIImpactFeedbackGenerator(style: .medium)
+        }
+        impact.impactOccurred()
+
+        do {
+            let updatedTask = try await taskService.updateTaskState(task.id, newState: nextState)
+
+            // Update task in local array
+            if let index = tasks.firstIndex(where: { $0.id == task.id }) {
+                tasks[index] = updatedTask
+                groupTasksByCategory()
+            }
+        } catch {
+            errorMessage = "Failed to update task state: \(error.localizedDescription)"
+        }
     }
 
     func deleteTask(_ task: TodoTask) async {

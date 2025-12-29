@@ -83,7 +83,11 @@ struct TaskListView: View {
                                         }
                                     }
                             } label: {
-                                TaskRowView(task: task)
+                                TaskRowView(task: task) {
+                                    Task {
+                                        await viewModel.toggleTaskState(task)
+                                    }
+                                }
                             }
                             .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12))
                             .listRowSeparator(.hidden)
@@ -150,6 +154,9 @@ class MockTaskService: TaskServiceProtocol {
     }
     func updateTask(_ taskId: UUID, title: String, description: String?, category: TaskCategory) async throws -> TodoTask {
         TodoTask(id: taskId, title: title, taskDescription: description, category: category, userId: "preview")
+    }
+    func updateTaskState(_ taskId: UUID, newState: TodoTaskState) async throws -> TodoTask {
+        TodoTask(id: taskId, title: "Sample Task", category: .work, state: newState, userId: "preview")
     }
     func deleteTask(_ taskId: UUID) async throws {}
 }
