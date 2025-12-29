@@ -9,10 +9,14 @@ import SwiftUI
 
 struct BrainDumpView: View {
     @StateObject private var viewModel: BrainDumpViewModel
+    @StateObject private var monetizationService: MonetizationService
     @Environment(\.dismiss) private var dismiss
 
-    init(taskService: TaskServiceProtocol) {
-        _viewModel = StateObject(wrappedValue: BrainDumpViewModel(taskService: taskService))
+    init(taskService: TaskServiceProtocol, monetizationService: MonetizationService? = nil) {
+        let authService = AuthService(supabase: SupabaseClientProvider.shared.client)
+        let monetization = monetizationService ?? MonetizationService(authService: authService)
+        _monetizationService = StateObject(wrappedValue: monetization)
+        _viewModel = StateObject(wrappedValue: BrainDumpViewModel(taskService: taskService, monetizationService: monetization))
     }
 
     var body: some View {
@@ -55,6 +59,51 @@ struct BrainDumpView: View {
             .alert(viewModel.errorMessage ?? "Error", isPresented: $viewModel.showAlert) {
                 Button("OK", role: .cancel) {}
             }
+            .task {
+                await monetizationService.loadUserSubscription()
+            }
+            .sheet(isPresented: $viewModel.showUpgradePrompt) {
+                UpgradePromptView(
+                    message: viewModel.upgradePromptMessage,
+                    currentTier: monetizationService.currentTier,
+                    onDismiss: {
+                        viewModel.showUpgradePrompt = false
+                    },
+                    onUpgrade: {
+                        // TODO: Navigate to subscription management (Story 7.2)
+                        viewModel.showUpgradePrompt = false
+                    }
+                )
+                .presentationDetents([.large])
+            }
+            .overlay(
+                // Time Warning Overlay
+                Group {
+                    if viewModel.showTimeWarning && viewModel.isRecording {
+                        VStack {
+                            HStack {
+                                Image(systemName: "clock.badge.exclamationmark")
+                                    .foregroundColor(.orange)
+                                Text("Approaching time limit")
+                                    .font(.caption)
+                                    .foregroundColor(.orange)
+                            }
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .background(
+                                RoundedRectangle(cornerRadius: 8)
+                                    .fill(Color.orange.opacity(0.2))
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 8)
+                                            .stroke(Color.orange, lineWidth: 1)
+                                    )
+                            )
+                            .padding(.top, 50)
+                            Spacer()
+                        }
+                    }
+                }
+            )
         }
     }
 
@@ -139,6 +188,19 @@ struct BrainDumpView: View {
 
     private var voiceInputView: some View {
         VStack(spacing: 24) {
+            // Usage Indicator
+            if let remaining = monetizationService.remainingVoiceDumps {
+                HStack {
+                    Image(systemName: "waveform")
+                    Text("\(remaining) voice dumps remaining this month")
+                        .font(.caption)
+                        .foregroundColor(remaining <= 2 ? .orange : .secondary)
+                    Spacer()
+                }
+                .padding(.horizontal)
+                .padding(.top, 8)
+            }
+
             Spacer()
 
             // Recording Status

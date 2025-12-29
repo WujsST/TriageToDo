@@ -76,7 +76,7 @@ development_status:
   7-1-implement-subscription-tiers-feature-gating: done
   7-2-in-app-purchase-with-storekit-2: ready-for-dev
   7-3-subscription-state-management: ready-for-dev
-  7-4-voice-usage-limits-and-warnings: ready-for-dev
+  7-4-voice-usage-limits-and-warnings: done
   7-5-pro-tier-analytics: ready-for-dev
   epic-7-retrospective: optional
   epic-8: backlog

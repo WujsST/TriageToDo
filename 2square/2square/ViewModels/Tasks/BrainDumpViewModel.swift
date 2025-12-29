@@ -22,13 +22,18 @@ class BrainDumpViewModel: ObservableObject {
     @Published var errorMessage: String?
     @Published var showAlert: Bool = false
     @Published var draftSaved: Bool = false
+    @Published var showTimeWarning: Bool = false
+    @Published var showUpgradePrompt: Bool = false
+    @Published var upgradePromptMessage: String = ""
 
     // MARK: - Dependencies
 
     private let taskService: TaskServiceProtocol
     private let audioRecorder: AudioRecorder
+    private let monetizationService: MonetizationService
     private var cancellables = Set<AnyCancellable>()
     private var draftTimer: Timer?
+    private var recordingCheckTimer: Timer?
 
     // MARK: - Constants
 
@@ -72,8 +77,9 @@ class BrainDumpViewModel: ObservableObject {
 
     // MARK: - Initialization
 
-    init(taskService: TaskServiceProtocol, audioRecorder: AudioRecorder? = nil) {
+    init(taskService: TaskServiceProtocol, monetizationService: MonetizationService, audioRecorder: AudioRecorder? = nil) {
         self.taskService = taskService
+        self.monetizationService = monetizationService
         self.audioRecorder = audioRecorder ?? AudioRecorder()
         loadDraft()
         setupAutosave()
@@ -128,9 +134,20 @@ class BrainDumpViewModel: ObservableObject {
     }
 
     func startRecording() async {
+        // Check quota before starting
+        let accessResult = monetizationService.canCreateVoiceDump()
+        if !accessResult.isAllowed {
+            upgradePromptMessage = accessResult.denialReason ?? "Voice dump limit reached."
+            showUpgradePrompt = true
+            return
+        }
+
         do {
             let url = try audioRecorder.startRecording()
             // URL will be set via binding from audioRecorder
+
+            // Start checking for time limits
+            startRecordingMonitoring()
         } catch {
             errorMessage = "Failed to start recording: \(error.localizedDescription)"
             showAlert = true
@@ -138,7 +155,13 @@ class BrainDumpViewModel: ObservableObject {
     }
 
     func stopRecording() async {
+        stopRecordingMonitoring()
+
         if let url = audioRecorder.stopRecording() {
+            // Track usage
+            monetizationService.incrementVoiceDumpCount()
+            monetizationService.trackVoiceMinutes(duration: recordingDuration)
+
             // Encrypt the recording
             do {
                 let encryptedURL = try EncryptionHelper.encryptFile(at: url)
@@ -153,6 +176,7 @@ class BrainDumpViewModel: ObservableObject {
     }
 
     func cancelRecording() {
+        stopRecordingMonitoring()
         audioRecorder.cancelRecording()
         audioFileURL = nil
         recordingDuration = 0
@@ -216,8 +240,36 @@ class BrainDumpViewModel: ObservableObject {
         }
     }
 
+    private func startRecordingMonitoring() {
+        showTimeWarning = false
+
+        // Check every second for time limits
+        recordingCheckTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
+            guard let self = self else { return }
+
+            // Check for 80% warning
+            if self.monetizationService.shouldWarnAboutTimeLimit(currentDuration: self.recordingDuration) && !self.showTimeWarning {
+                self.showTimeWarning = true
+            }
+
+            // Check for exceeded limit - auto-stop
+            if self.monetizationService.hasExceededTimeLimit(currentDuration: self.recordingDuration) {
+                Task {
+                    await self.stopRecording()
+                }
+            }
+        }
+    }
+
+    private func stopRecordingMonitoring() {
+        recordingCheckTimer?.invalidate()
+        recordingCheckTimer = nil
+        showTimeWarning = false
+    }
+
     deinit {
         draftTimer?.invalidate()
+        recordingCheckTimer?.invalidate()
     }
 }
 

@@ -14,10 +14,32 @@ class MonetizationService: ObservableObject {
 
     @Published var currentTier: SubscriptionTier = .free
     @Published var voiceDumpsThisMonth: Int = 0
+    @Published var voiceMinutesUsedThisMonth: TimeInterval = 0
 
     // MARK: - Dependencies
 
     private let authService: AuthServiceProtocol
+
+    // MARK: - Computed Properties
+
+    var remainingVoiceDumps: Int? {
+        guard let limit = currentTier.maxVoiceDumpsPerMonth else {
+            return nil // unlimited
+        }
+        return max(0, limit - voiceDumpsThisMonth)
+    }
+
+    var voiceMinutesRemainingInSession: TimeInterval {
+        return currentTier.maxVoiceDumpDuration
+    }
+
+    var usagePercentage: Double {
+        guard let limit = currentTier.maxVoiceDumpsPerMonth else {
+            return 0.0 // unlimited
+        }
+        guard limit > 0 else { return 0.0 }
+        return Double(voiceDumpsThisMonth) / Double(limit)
+    }
 
     // MARK: - Initialization
 
@@ -75,21 +97,33 @@ class MonetizationService: ObservableObject {
 
     func incrementVoiceDumpCount() {
         voiceDumpsThisMonth += 1
-        // TODO: Persist to UserDefaults or Supabase
+        UserDefaults.standard.set(voiceDumpsThisMonth, forKey: "voiceDumpsThisMonth")
+    }
+
+    func trackVoiceMinutes(duration: TimeInterval) {
+        voiceMinutesUsedThisMonth += duration
+        UserDefaults.standard.set(voiceMinutesUsedThisMonth, forKey: "voiceMinutesUsedThisMonth")
     }
 
     func resetMonthlyUsage() {
         voiceDumpsThisMonth = 0
-        // TODO: Persist to UserDefaults or Supabase
+        voiceMinutesUsedThisMonth = 0
+        UserDefaults.standard.set(0, forKey: "voiceDumpsThisMonth")
+        UserDefaults.standard.set(0.0, forKey: "voiceMinutesUsedThisMonth")
+    }
+
+    func shouldWarnAboutTimeLimit(currentDuration: TimeInterval) -> Bool {
+        let maxDuration = currentTier.maxVoiceDumpDuration
+        return currentDuration >= (maxDuration * 0.8) && currentDuration < maxDuration
+    }
+
+    func hasExceededTimeLimit(currentDuration: TimeInterval) -> Bool {
+        return currentDuration >= currentTier.maxVoiceDumpDuration
     }
 
     // MARK: - Private Methods
 
     private func loadVoiceDumpCount() async {
-        // TODO: Load from UserDefaults or Supabase
-        // For now, start at 0
-        voiceDumpsThisMonth = 0
-
         // Check if we need to reset monthly counter
         let lastResetDate = UserDefaults.standard.object(forKey: "lastMonthlyReset") as? Date ?? Date.distantPast
         let calendar = Calendar.current
@@ -98,8 +132,9 @@ class MonetizationService: ObservableObject {
             resetMonthlyUsage()
             UserDefaults.standard.set(Date(), forKey: "lastMonthlyReset")
         } else {
-            // Load stored count
+            // Load stored counts
             voiceDumpsThisMonth = UserDefaults.standard.integer(forKey: "voiceDumpsThisMonth")
+            voiceMinutesUsedThisMonth = UserDefaults.standard.double(forKey: "voiceMinutesUsedThisMonth")
         }
     }
 }

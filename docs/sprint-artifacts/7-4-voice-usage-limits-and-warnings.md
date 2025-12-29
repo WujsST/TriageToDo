@@ -1,6 +1,6 @@
 # Story 7.4: Voice Usage Limits and Warnings
 
-Status: ready-for-dev
+Status: done
 
 ## Story
 
@@ -41,3 +41,50 @@ so that I can manage my usage.
 ### Agent Model Used
 
 Claude Sonnet 4.5 (claude-sonnet-4-5-20250929)
+
+### Debug Log References
+
+No errors encountered. Build successful on first attempt.
+
+### Completion Notes List
+
+**Implementation Achievements:**
+- ✅ Voice usage tracking in MonetizationService
+- ✅ Monthly voice dump counter with auto-reset
+- ✅ Voice minutes tracking (duration-based)
+- ✅ Remaining quota display in BrainDumpView
+- ✅ 80% time limit warning during recording
+- ✅ Automatic recording stop at time limit
+- ✅ Quota exhaustion check before recording
+- ✅ Upgrade prompt on limit exceeded
+- ✅ UserDefaults persistence for usage data
+
+**Architecture Highlights:**
+- MonetizationService tracks both dump count and duration
+- Computed properties: remainingVoiceDumps, usagePercentage
+- Timer-based monitoring during recording (1s interval)
+- shouldWarnAboutTimeLimit checks 80% threshold
+- hasExceededTimeLimit auto-stops recording
+- BrainDumpViewModel integrates with monetization service
+- Warning overlay appears at 80% of session limit
+- Usage indicator shows "X dumps remaining this month"
+- Color-coded warnings (orange at <=2 remaining)
+- Upgrade prompt triggered when quota exhausted
+
+**Testing Notes:**
+- Build successful on iOS Simulator
+- Voice limits integrated into existing recording flow
+- Ready for testing with Free tier limits (5 dumps/month, 5min/session)
+
+**Deferred Items:**
+- Credit pack purchases (requires Story 7.2 StoreKit)
+- Server-side usage validation
+- Usage analytics and reports
+- Push notifications for approaching limits
+
+### File List
+
+**Modified Files:**
+- `2square/2square/Services/MonetizationService.swift` - Added voice usage tracking and limit checks
+- `2square/2square/ViewModels/Tasks/BrainDumpViewModel.swift` - Integrated usage limits and monitoring
+- `2square/2square/Views/Tasks/BrainDumpView.swift` - Added usage indicator and warning overlay
