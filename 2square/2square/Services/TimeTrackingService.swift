@@ -7,6 +7,7 @@
 
 import Foundation
 import Combine
+import UIKit
 
 @MainActor
 class TimeTrackingService: ObservableObject {
@@ -18,7 +19,12 @@ class TimeTrackingService: ObservableObject {
     // MARK: - Private Properties
 
     private var timer: Timer?
+    private var persistenceTimer: Timer?
     private let activeTimerKey = "active_time_entry"
+    private var lastMilestone: Int = 0 // Track last milestone in seconds
+
+    // Milestones in seconds: 30min, 1h, 2h
+    private let milestones: [TimeInterval] = [1800, 3600, 7200]
 
     // MARK: - Initialization
 
@@ -55,10 +61,13 @@ class TimeTrackingService: ObservableObject {
         // Stop timer updates
         timer?.invalidate()
         timer = nil
+        persistenceTimer?.invalidate()
+        persistenceTimer = nil
 
         // Clear active timer
         activeTimer = nil
         currentDuration = 0
+        lastMilestone = 0
         clearActiveTimer()
 
         return entry
@@ -81,12 +90,37 @@ class TimeTrackingService: ObservableObject {
     // MARK: - Private Methods
 
     private func startTimer() {
+        // Update duration every 1 second
         timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
             guard let self = self else { return }
             Task { @MainActor in
                 self.currentDuration = self.activeTimer?.duration ?? 0
+                self.checkMilestones()
             }
         }
+
+        // Persist state every 60 seconds
+        persistenceTimer = Timer.scheduledTimer(withTimeInterval: 60.0, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                self?.saveActiveTimer()
+            }
+        }
+    }
+
+    private func checkMilestones() {
+        let duration = currentDuration
+
+        for milestone in milestones {
+            if duration >= milestone && lastMilestone < Int(milestone) {
+                triggerHapticFeedback()
+                lastMilestone = Int(milestone)
+            }
+        }
+    }
+
+    private func triggerHapticFeedback() {
+        let generator = UIImpactFeedbackGenerator(style: .medium)
+        generator.impactOccurred()
     }
 
     private func saveActiveTimer() {
@@ -124,6 +158,7 @@ class TimeTrackingService: ObservableObject {
 
     deinit {
         timer?.invalidate()
+        persistenceTimer?.invalidate()
     }
 }
 

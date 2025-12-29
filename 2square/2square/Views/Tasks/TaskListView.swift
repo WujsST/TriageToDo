@@ -9,6 +9,7 @@ import SwiftUI
 
 struct TaskListView: View {
     @StateObject private var viewModel: TaskListViewModel
+    @StateObject private var timeTrackingService = TimeTrackingService()
     @State private var showingCreateTask = false
     @State private var showingQueue = false
     @State private var showingBrainDump = false
@@ -130,11 +131,15 @@ struct TaskListView: View {
                                         }
                                     }
                             } label: {
-                                TaskRowView(task: task) {
-                                    Task {
-                                        await viewModel.toggleTaskState(task)
-                                    }
-                                }
+                                TaskRowView(
+                                    task: task,
+                                    onCheckboxTap: {
+                                        Task {
+                                            await viewModel.toggleTaskState(task)
+                                        }
+                                    },
+                                    timeTrackingService: timeTrackingService
+                                )
                             }
                             .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12))
                             .listRowSeparator(.hidden)

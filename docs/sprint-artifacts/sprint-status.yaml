@@ -68,7 +68,7 @@ development_status:
   epic-5-retrospective: optional
   epic-6: in-progress
   6-1-automatic-timer-on-state-change: done
-  6-2-real-time-timer-display: ready-for-dev
+  6-2-real-time-timer-display: done
   6-3-manual-time-adjustment-crash-recovery: ready-for-dev
   6-4-basic-weekly-stats-dashboard: ready-for-dev
   epic-6-retrospective: optional

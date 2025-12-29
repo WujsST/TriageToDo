@@ -1,6 +1,6 @@
 # Story 6.2: Real-time Timer Display
 
-Status: ready-for-dev
+Status: done
 
 ## Story
 
@@ -52,3 +52,46 @@ Persistence: Every 60 seconds
 ### Agent Model Used
 
 Claude Sonnet 4.5 (claude-sonnet-4-5-20250929)
+
+### Debug Log References
+
+Fixed TaskRowView call syntax error by using named parameters instead of trailing closure.
+
+### Completion Notes List
+
+**Implementation Achievements:**
+- ✅ TimerDisplayView component with compact mode
+- ✅ Real-time timer updates every 1 second
+- ✅ Automatic persistence every 60 seconds
+- ✅ Milestone haptic feedback at 30min, 1h, 2h
+- ✅ Timer recovery on app restart (if started today)
+- ✅ Timer display in TaskRowView for in-progress tasks
+- ✅ HH:MM:SS format with monospaced digits
+- ✅ Persistence timer separate from display timer
+
+**Architecture Highlights:**
+- TimerDisplayView as reusable SwiftUI component
+- TimeTrackingService with dual timers: 1s for display, 60s for persistence
+- Milestone tracking with lastMilestone state to prevent duplicate haptics
+- UIImpactFeedbackGenerator(style: .medium) for milestones
+- TimeTrackingService shared via @StateObject in TaskListView
+- Timer display only shown for matching in-progress task
+
+**Testing Notes:**
+- Build successful on iOS Simulator
+- Timer display integrated into task list
+- Ready for real device testing to verify haptics
+
+**Deferred Items:**
+- Real device haptic testing (simulator doesn't fully support haptics)
+- Timer display in FocusView (not yet implemented)
+
+### File List
+
+**New Files:**
+- `2square/2square/Views/Components/TimerDisplayView.swift` - Timer display component
+
+**Modified Files:**
+- `2square/2square/Services/TimeTrackingService.swift` - Added milestone haptics and 60s persistence timer
+- `2square/2square/Views/Tasks/TaskRowView.swift` - Added timer display for in-progress tasks
+- `2square/2square/Views/Tasks/TaskListView.swift` - Added TimeTrackingService @StateObject

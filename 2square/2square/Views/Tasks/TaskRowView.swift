@@ -10,6 +10,7 @@ import SwiftUI
 struct TaskRowView: View {
     let task: TodoTask
     var onCheckboxTap: (() -> Void)? = nil
+    @ObservedObject var timeTrackingService: TimeTrackingService
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -41,10 +42,19 @@ struct TaskRowView: View {
                         .lineLimit(2)
                 }
 
-                // Created date
-                Text(task.formattedCreatedDate)
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+                HStack {
+                    // Created date
+                    Text(task.formattedCreatedDate)
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+
+                    // Timer display for in-progress tasks
+                    if task.state == .inProgress,
+                       let activeTimer = timeTrackingService.activeTimer,
+                       activeTimer.taskId == task.id {
+                        TimerDisplayView(duration: timeTrackingService.currentDuration, compact: true)
+                    }
+                }
             }
 
             Spacer()
@@ -87,16 +97,18 @@ struct TaskRowView: View {
 
 struct TaskRowView_Previews: PreviewProvider {
     static var previews: some View {
+        let timeTrackingService = TimeTrackingService()
+
         Group {
-            TaskRowView  (task: TodoTask.sampleWork)
+            TaskRowView(task: TodoTask.sampleWork, timeTrackingService: timeTrackingService)
                 .previewLayout(.sizeThatFits)
                 .previewDisplayName("Work Task")
 
-            TaskRowView  (task: TodoTask.samplePersonal)
+            TaskRowView(task: TodoTask.samplePersonal, timeTrackingService: timeTrackingService)
                 .previewLayout(.sizeThatFits)
                 .previewDisplayName("Personal Task - In Progress")
 
-            TaskRowView  (task: TodoTask.sampleHealth)
+            TaskRowView(task: TodoTask.sampleHealth, timeTrackingService: timeTrackingService)
                 .previewLayout(.sizeThatFits)
                 .previewDisplayName("Health Task - Completed")
         }
