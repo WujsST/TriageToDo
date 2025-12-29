@@ -17,15 +17,20 @@ class PrioritizationViewModel: ObservableObject {
     @Published var selectedTasks: [TodoTask] = []
     @Published var errorMessage: String?
     @Published var showAlert: Bool = false
+    @Published var showUpgradePrompt: Bool = false
+    @Published var upgradePromptMessage: String = ""
 
     // MARK: - Dependencies
 
     private let taskService: TaskServiceProtocol
+    private let monetizationService: MonetizationService
 
     // MARK: - Constants
 
     private let minFocusTasks = 1
-    private let maxFocusTasks = 5
+    private var maxFocusTasks: Int {
+        monetizationService.currentTier.maxFocusTasks
+    }
 
     // MARK: - Computed Properties
 
@@ -43,8 +48,9 @@ class PrioritizationViewModel: ObservableObject {
 
     // MARK: - Initialization
 
-    init(taskService: TaskServiceProtocol) {
+    init(taskService: TaskServiceProtocol, monetizationService: MonetizationService) {
         self.taskService = taskService
+        self.monetizationService = monetizationService
     }
 
     // MARK: - Public Methods
@@ -72,6 +78,16 @@ class PrioritizationViewModel: ObservableObject {
             // Deselect
             selectedTasks.remove(at: index)
         } else {
+            // Check if trying to exceed tier limit
+            let newCount = selectedTasks.count + 1
+            let accessResult = monetizationService.canSelectFocusTasks(count: newCount)
+
+            if !accessResult.isAllowed {
+                upgradePromptMessage = accessResult.denialReason ?? "Upgrade to select more tasks."
+                showUpgradePrompt = true
+                return
+            }
+
             // Select if not at max
             guard canSelectMore else {
                 errorMessage = "You can only select up to \(maxFocusTasks) focus tasks."

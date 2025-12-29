@@ -1,6 +1,6 @@
 # Story 7.1: Implement Subscription Tiers & Feature Gating
 
-Status: ready-for-dev
+Status: done
 
 ## Story
 
@@ -75,3 +75,54 @@ enum SubscriptionTier: String {
 ### Agent Model Used
 
 Claude Sonnet 4.5 (claude-sonnet-4-5-20250929)
+
+### Debug Log References
+
+No errors encountered. Build successful on first attempt.
+
+### Completion Notes List
+
+**Implementation Achievements:**
+- ✅ SubscriptionTier enum with Free/Basic/Pro tiers
+- ✅ MonetizationService for feature access control
+- ✅ Focus task limits: Free (3), Basic/Pro (5)
+- ✅ Voice dump limits: Free (5/month), Basic (20/month), Pro (unlimited)
+- ✅ Voice dump duration limits: Free (5min), Basic (10min), Pro (15min)
+- ✅ Feature gating in PrioritizationViewModel
+- ✅ UpgradePromptView with tier comparison
+- ✅ Monthly usage tracking with auto-reset
+- ✅ Integration with PrioritizationView
+
+**Architecture Highlights:**
+- SubscriptionTier enum with computed properties for limits
+- MonetizationService loads user subscription from Supabase (TODO: metadata)
+- FeatureAccessResult enum for allowed/denied with reason
+- Monthly counter reset logic based on calendar month
+- UserDefaults for MVP usage tracking (voiceDumpsThisMonth)
+- Upgrade prompt shown when user exceeds tier limits
+- PrioritizationViewModel checks limits before selection
+- UpgradePromptView displays current tier and available upgrades
+
+**Testing Notes:**
+- Build successful on iOS Simulator
+- Feature gating integrated into prioritization flow
+- Defaults to Free tier for all users (StoreKit integration in 7.2)
+- Ready for testing upgrade prompts
+
+**Deferred Items:**
+- Supabase subscription tier metadata fetching
+- Actual in-app purchase flow (Story 7.2)
+- Subscription state persistence beyond UserDefaults
+- Server-side validation of subscription status
+- Receipt validation
+
+### File List
+
+**New Files:**
+- `2square/2square/Models/SubscriptionTier.swift` - Subscription tier definitions
+- `2square/2square/Services/MonetizationService.swift` - Feature gating service
+- `2square/2square/Views/Monetization/UpgradePromptView.swift` - Upgrade prompt UI
+
+**Modified Files:**
+- `2square/2square/ViewModels/Tasks/PrioritizationViewModel.swift` - Added monetization service integration
+- `2square/2square/Views/Tasks/PrioritizationView.swift` - Added upgrade prompt sheet

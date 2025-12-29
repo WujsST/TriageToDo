@@ -9,10 +9,14 @@ import SwiftUI
 
 struct PrioritizationView: View {
     @StateObject private var viewModel: PrioritizationViewModel
+    @StateObject private var monetizationService: MonetizationService
     @Environment(\.dismiss) private var dismiss
 
-    init(taskService: TaskServiceProtocol) {
-        _viewModel = StateObject(wrappedValue: PrioritizationViewModel(taskService: taskService))
+    init(taskService: TaskServiceProtocol, monetizationService: MonetizationService? = nil) {
+        let authService = AuthService(supabase: SupabaseClientProvider.shared.client)
+        let monetization = monetizationService ?? MonetizationService(authService: authService)
+        _monetizationService = StateObject(wrappedValue: monetization)
+        _viewModel = StateObject(wrappedValue: PrioritizationViewModel(taskService: taskService, monetizationService: monetization))
     }
 
     var body: some View {
@@ -88,6 +92,7 @@ struct PrioritizationView: View {
         .navigationTitle("Prioritize")
         .navigationBarTitleDisplayMode(.inline)
         .task {
+            await monetizationService.loadUserSubscription()
             await viewModel.loadTasks()
         }
         .alert("Error", isPresented: $viewModel.showAlert) {
@@ -96,6 +101,20 @@ struct PrioritizationView: View {
             if let errorMessage = viewModel.errorMessage {
                 Text(errorMessage)
             }
+        }
+        .sheet(isPresented: $viewModel.showUpgradePrompt) {
+            UpgradePromptView(
+                message: viewModel.upgradePromptMessage,
+                currentTier: monetizationService.currentTier,
+                onDismiss: {
+                    viewModel.showUpgradePrompt = false
+                },
+                onUpgrade: {
+                    // TODO: Navigate to subscription management (Story 7.2)
+                    viewModel.showUpgradePrompt = false
+                }
+            )
+            .presentationDetents([.large])
         }
     }
 
