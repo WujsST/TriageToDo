@@ -55,8 +55,8 @@ development_status:
   3-4-enforce-single-in-progress-task: done
   3-5-task-limits-and-queue: done
   epic-3-retrospective: optional
-  epic-4: backlog
-  4-1-brain-dump-ui: ready-for-dev
+  epic-4: in-progress
+  4-1-brain-dump-ui: done
   4-2-voice-recording-and-local-storage: ready-for-dev
   4-3-secure-ai-processing-via-edge-functions: ready-for-dev
   4-4-ai-task-extraction-and-categorization: ready-for-dev

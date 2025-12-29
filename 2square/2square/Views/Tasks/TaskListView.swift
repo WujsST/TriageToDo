@@ -11,6 +11,7 @@ struct TaskListView: View {
     @StateObject private var viewModel: TaskListViewModel
     @State private var showingCreateTask = false
     @State private var showingQueue = false
+    @State private var showingBrainDump = false
 
     init(taskService: TaskServiceProtocol) {
         _viewModel = StateObject(wrappedValue: TaskListViewModel(taskService: taskService))
@@ -42,13 +43,19 @@ struct TaskListView: View {
             .navigationTitle("Tasks")
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
-                    Button(action: {
-                        showingQueue = true
-                    }) {
-                        HStack(spacing: 4) {
+                    HStack(spacing: 16) {
+                        Button(action: {
+                            showingQueue = true
+                        }) {
                             Image(systemName: "list.bullet.clipboard")
-                            Text("Queue")
-                                .font(.subheadline)
+                                .font(.title3)
+                        }
+
+                        Button(action: {
+                            showingBrainDump = true
+                        }) {
+                            Image(systemName: "brain.head.profile")
+                                .font(.title3)
                         }
                     }
                 }
@@ -68,6 +75,9 @@ struct TaskListView: View {
             .sheet(isPresented: $showingQueue) {
                 QueueView(taskService: viewModel.taskService)
             }
+            .sheet(isPresented: $showingBrainDump) {
+                BrainDumpView(taskService: viewModel.taskService)
+            }
             .refreshable {
                 await viewModel.refreshTasks()
             }
@@ -84,6 +94,14 @@ struct TaskListView: View {
             }
             .onChange(of: showingQueue) { _, isShowing in
                 // Refresh task list when queue is dismissed
+                if !isShowing {
+                    Task {
+                        await viewModel.refreshTasks()
+                    }
+                }
+            }
+            .onChange(of: showingBrainDump) { _, isShowing in
+                // Refresh task list when brain dump is dismissed
                 if !isShowing {
                     Task {
                         await viewModel.refreshTasks()

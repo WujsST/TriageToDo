@@ -1,0 +1,296 @@
+//
+//  BrainDumpView.swift
+//  2square
+//
+//  Created by AI Dev Agent on 29/12/2025.
+//
+
+import SwiftUI
+
+struct BrainDumpView: View {
+    @StateObject private var viewModel: BrainDumpViewModel
+    @Environment(\.dismiss) private var dismiss
+
+    init(taskService: TaskServiceProtocol) {
+        _viewModel = StateObject(wrappedValue: BrainDumpViewModel(taskService: taskService))
+    }
+
+    var body: some View {
+        NavigationView {
+            VStack(spacing: 0) {
+                // Mode Selector
+                modePicker
+
+                // Content Area
+                TabView(selection: $viewModel.inputMode) {
+                    textInputView
+                        .tag(InputMode.text)
+
+                    voiceInputView
+                        .tag(InputMode.voice)
+                }
+                .tabViewStyle(.page(indexDisplayMode: .never))
+
+                // Submit Button
+                submitButton
+            }
+            .navigationTitle("Brain Dump")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button("Cancel") {
+                        dismiss()
+                    }
+                }
+
+                if viewModel.inputMode == .text && !viewModel.textInput.isEmpty {
+                    ToolbarItem(placement: .navigationBarTrailing) {
+                        Button("Clear") {
+                            viewModel.clearDraft()
+                        }
+                        .foregroundColor(.red)
+                    }
+                }
+            }
+            .alert(viewModel.errorMessage ?? "Error", isPresented: $viewModel.showAlert) {
+                Button("OK", role: .cancel) {}
+            }
+        }
+    }
+
+    // MARK: - Mode Picker
+
+    private var modePicker: some View {
+        Picker("Input Mode", selection: $viewModel.inputMode) {
+            ForEach(InputMode.allCases, id: \.self) { mode in
+                HStack {
+                    Image(systemName: mode.icon)
+                    Text(mode.rawValue)
+                }
+                .tag(mode)
+            }
+        }
+        .pickerStyle(.segmented)
+        .padding()
+    }
+
+    // MARK: - Text Input View
+
+    private var textInputView: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            // Draft Saved Indicator
+            if viewModel.draftSaved {
+                HStack {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundColor(.green)
+                    Text("Draft saved")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+                .transition(.opacity)
+            }
+
+            // Text Editor
+            TextEditor(text: $viewModel.textInput)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .overlay(
+                    Group {
+                        if viewModel.textInput.isEmpty {
+                            Text("What's on your mind? List tasks, ideas, or anything...")
+                                .foregroundColor(.secondary)
+                                .padding(.top, 8)
+                                .padding(.leading, 5)
+                                .allowsHitTesting(false)
+                        }
+                    },
+                    alignment: .topLeading
+                )
+                .padding(.horizontal, 8)
+                .background(
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(Color(uiColor: .systemGray6))
+                )
+                .onChange(of: viewModel.textInput) { _, newValue in
+                    // Enforce max length
+                    if newValue.count > 5000 {
+                        viewModel.textInput = String(newValue.prefix(5000))
+                    }
+                }
+
+            // Character Counter
+            HStack {
+                Spacer()
+                Text(viewModel.characterCountText)
+                    .font(.caption)
+                    .foregroundColor(viewModel.characterCount > 4900 ? .red : .secondary)
+            }
+
+            // Validation Message
+            if !viewModel.textInput.isEmpty && !viewModel.isTextValid {
+                Label("Enter at least 10 characters to continue", systemImage: "info.circle")
+                    .font(.caption)
+                    .foregroundColor(.orange)
+            }
+        }
+        .padding()
+    }
+
+    // MARK: - Voice Input View
+
+    private var voiceInputView: some View {
+        VStack(spacing: 24) {
+            Spacer()
+
+            // Recording Status
+            if viewModel.isRecording {
+                VStack(spacing: 12) {
+                    // Pulsing Circle Animation
+                    Circle()
+                        .fill(Color.red.opacity(0.3))
+                        .frame(width: 120, height: 120)
+                        .overlay(
+                            Circle()
+                                .fill(Color.red)
+                                .frame(width: 80, height: 80)
+                        )
+                        .scaleEffect(viewModel.isRecording ? 1.1 : 1.0)
+                        .animation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true), value: viewModel.isRecording)
+
+                    Text("Recording...")
+                        .font(.headline)
+                        .foregroundColor(.red)
+                }
+            } else if viewModel.audioFileURL != nil {
+                VStack(spacing: 12) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 64))
+                        .foregroundColor(.green)
+
+                    Text("Recording Complete")
+                        .font(.headline)
+                }
+            } else {
+                VStack(spacing: 12) {
+                    Image(systemName: "mic.circle.fill")
+                        .font(.system(size: 100))
+                        .foregroundColor(.blue)
+
+                    Text("Tap to start recording")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                }
+            }
+
+            // Duration Display
+            if viewModel.recordingDuration > 0 {
+                Text(viewModel.recordingDurationText)
+                    .font(.system(size: 48, weight: .bold, design: .monospaced))
+                    .foregroundColor(.primary)
+            }
+
+            Spacer()
+
+            // Recording Controls
+            VStack(spacing: 16) {
+                if viewModel.audioFileURL == nil {
+                    // Record Button
+                    Button(action: {
+                        // TODO: Story 4.2 - Implement recording
+                        viewModel.isRecording.toggle()
+                    }) {
+                        HStack {
+                            Image(systemName: viewModel.isRecording ? "stop.fill" : "mic.fill")
+                            Text(viewModel.isRecording ? "Stop Recording" : "Start Recording")
+                        }
+                        .font(.headline)
+                        .foregroundColor(.white)
+                        .padding()
+                        .frame(maxWidth: .infinity)
+                        .background(viewModel.isRecording ? Color.red : Color.blue)
+                        .cornerRadius(12)
+                    }
+                } else {
+                    // Playback and Delete Controls
+                    HStack(spacing: 16) {
+                        Button(action: {
+                            // TODO: Story 4.2 - Implement playback
+                        }) {
+                            HStack {
+                                Image(systemName: "play.fill")
+                                Text("Play")
+                            }
+                            .font(.headline)
+                            .foregroundColor(.white)
+                            .padding()
+                            .frame(maxWidth: .infinity)
+                            .background(Color.blue)
+                            .cornerRadius(12)
+                        }
+
+                        Button(action: {
+                            viewModel.clearRecording()
+                        }) {
+                            HStack {
+                                Image(systemName: "trash.fill")
+                                Text("Delete")
+                            }
+                            .font(.headline)
+                            .foregroundColor(.white)
+                            .padding()
+                            .frame(maxWidth: .infinity)
+                            .background(Color.red)
+                            .cornerRadius(12)
+                        }
+                    }
+                }
+
+                // Validation Message
+                if viewModel.audioFileURL != nil && !viewModel.isVoiceValid {
+                    Label("Recording must be at least 5 seconds", systemImage: "info.circle")
+                        .font(.caption)
+                        .foregroundColor(.orange)
+                }
+            }
+        }
+        .padding()
+    }
+
+    // MARK: - Submit Button
+
+    private var submitButton: some View {
+        VStack(spacing: 0) {
+            Divider()
+
+            Button(action: {
+                Task {
+                    await viewModel.submitBrainDump()
+                }
+            }) {
+                HStack {
+                    if viewModel.isProcessing {
+                        ProgressView()
+                            .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                    } else {
+                        Image(systemName: "brain.head.profile")
+                        Text("Process Brain Dump")
+                    }
+                }
+                .font(.headline)
+                .foregroundColor(.white)
+                .frame(maxWidth: .infinity)
+                .padding()
+                .background(viewModel.canSubmit ? Color.blue : Color.gray)
+                .cornerRadius(0)
+            }
+            .disabled(!viewModel.canSubmit || viewModel.isProcessing)
+        }
+    }
+}
+
+// MARK: - Preview
+
+struct BrainDumpView_Previews: PreviewProvider {
+    static var previews: some View {
+        BrainDumpView(taskService: MockTaskService())
+    }
+}
