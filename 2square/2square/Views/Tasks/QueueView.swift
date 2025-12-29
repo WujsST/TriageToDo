@@ -180,4 +180,5 @@ class MockQueueTaskService: TaskServiceProtocol {
         TodoTask(id: taskId, title: "Promoted Task", category: .work, userId: "preview")
     }
     func deleteTask(_ taskId: UUID) async throws {}
+    func updateFocusTasks(_ taskIds: [UUID]) async throws {}
 }

@@ -249,6 +249,25 @@ class TaskService: TaskServiceProtocol {
         return taskEntityToTask(taskEntity)
     }
 
+    func updateFocusTasks(_ taskIds: [UUID]) async throws {
+        // Get current user ID
+        guard let currentUser = try await authService.getCurrentUser() else {
+            throw TaskServiceError.authenticationRequired
+        }
+
+        // Clear all existing focus flags for user
+        try taskRepository.clearAllFocusFlags(userId: currentUser.id.uuidString)
+
+        // Set focus on selected tasks with priority order
+        for (index, taskId) in taskIds.enumerated() {
+            try taskRepository.updateFocusStatus(
+                taskId: taskId,
+                isFocus: true,
+                priorityOrder: Int16(index)
+            )
+        }
+    }
+
     // MARK: - Private Helpers
 
     private func taskEntityToTask(_ entity: TaskEntity) -> TodoTask {

@@ -156,4 +156,32 @@ class TaskRepository {
             return nil
         }
     }
+
+    func updateFocusStatus(taskId: UUID, isFocus: Bool, priorityOrder: Int16) throws {
+        guard let task = getTaskById(taskId) else {
+            throw NSError(domain: "TaskRepository", code: 404, userInfo: [NSLocalizedDescriptionKey: "Task not found"])
+        }
+
+        task.is_focus = isFocus
+        task.priority_order = priorityOrder
+
+        try updateTask(task)
+    }
+
+    func clearAllFocusFlags(userId: String) throws {
+        let request: NSFetchRequest<TaskEntity> = TaskEntity.fetchRequest()
+        request.predicate = NSPredicate(format: "user_id == %@ AND is_focus == YES", userId)
+
+        do {
+            let focusTasks = try viewContext.fetch(request)
+            for task in focusTasks {
+                task.is_focus = false
+                task.priority_order = 0
+            }
+            try viewContext.save()
+        } catch {
+            print("Error clearing focus flags: \(error)")
+            throw error
+        }
+    }
 }

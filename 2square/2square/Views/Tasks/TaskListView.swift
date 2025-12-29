@@ -85,11 +85,18 @@ struct TaskListView: View {
                 }
 
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button(action: {
-                        showingCreateTask = true
-                    }) {
-                        Image(systemName: "plus.circle.fill")
-                            .font(.title2)
+                    HStack(spacing: 16) {
+                        NavigationLink(destination: PrioritizationView(taskService: viewModel.taskService)) {
+                            Image(systemName: "star.circle.fill")
+                                .font(.title3)
+                        }
+
+                        Button(action: {
+                            showingCreateTask = true
+                        }) {
+                            Image(systemName: "plus.circle.fill")
+                                .font(.title2)
+                        }
                     }
                 }
             }
@@ -238,4 +245,5 @@ class MockTaskService: TaskServiceProtocol {
         TodoTask(id: taskId, title: "Promoted Task", category: .work, userId: "preview")
     }
     func deleteTask(_ taskId: UUID) async throws {}
+    func updateFocusTasks(_ taskIds: [UUID]) async throws {}
 }
