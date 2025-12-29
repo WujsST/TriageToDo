@@ -241,6 +241,9 @@ class BrainDumpViewModel: ObservableObject {
     }
 
     private func startRecordingMonitoring() {
+        // FIX: Invalidate existing timer to prevent memory leak
+        recordingCheckTimer?.invalidate()
+        recordingCheckTimer = nil
         showTimeWarning = false
 
         // Check every second for time limits
@@ -253,7 +256,9 @@ class BrainDumpViewModel: ObservableObject {
             }
 
             // Check for exceeded limit - auto-stop
+            // FIX: Guard against race condition - only stop if still recording
             if self.monetizationService.hasExceededTimeLimit(currentDuration: self.recordingDuration) {
+                guard self.isRecording else { return }
                 Task {
                     await self.stopRecording()
                 }

@@ -16,6 +16,10 @@ class MonetizationService: ObservableObject {
     @Published var voiceDumpsThisMonth: Int = 0
     @Published var voiceMinutesUsedThisMonth: TimeInterval = 0
 
+    // MARK: - Constants
+
+    private let warningThreshold: Double = 0.8 // 80% of time limit triggers warning
+
     // MARK: - Dependencies
 
     private let authService: AuthServiceProtocol
@@ -31,6 +35,16 @@ class MonetizationService: ObservableObject {
 
     var voiceMinutesRemainingInSession: TimeInterval {
         return currentTier.maxVoiceDumpDuration
+    }
+
+    var remainingVoiceMinutesThisMonth: TimeInterval? {
+        guard let dumpLimit = currentTier.maxVoiceDumpsPerMonth else {
+            return nil // unlimited for Pro
+        }
+        // Calculate max total minutes based on dumps remaining and per-session limit
+        let dumpsRemaining = max(0, dumpLimit - voiceDumpsThisMonth)
+        let maxMinutesFromDumps = TimeInterval(dumpsRemaining) * currentTier.maxVoiceDumpDuration
+        return maxMinutesFromDumps / 60.0 // Convert seconds to minutes
     }
 
     var usagePercentage: Double {
@@ -69,6 +83,9 @@ class MonetizationService: ObservableObject {
         }
     }
 
+    /// Checks if user can select the specified number of focus tasks based on their tier
+    /// - Parameter count: Number of focus tasks to select
+    /// - Returns: FeatureAccessResult indicating allowed or denied with reason
     func canSelectFocusTasks(count: Int) -> FeatureAccessResult {
         if currentTier.canSelectFocusTasks(count: count) {
             return .allowed
@@ -77,6 +94,8 @@ class MonetizationService: ObservableObject {
         }
     }
 
+    /// Checks if user can create a new voice dump based on monthly quota
+    /// - Returns: FeatureAccessResult indicating allowed or denied with reason
     func canCreateVoiceDump() -> FeatureAccessResult {
         if currentTier.canCreateVoiceDump(currentMonthCount: voiceDumpsThisMonth) {
             return .allowed
@@ -86,6 +105,9 @@ class MonetizationService: ObservableObject {
         }
     }
 
+    /// Checks if a recording duration is within tier limits
+    /// - Parameter duration: Recording duration in seconds
+    /// - Returns: FeatureAccessResult indicating allowed or denied with reason
     func canRecordVoiceDump(duration: TimeInterval) -> FeatureAccessResult {
         if currentTier.canRecordVoiceDump(duration: duration) {
             return .allowed
@@ -95,16 +117,20 @@ class MonetizationService: ObservableObject {
         }
     }
 
+    /// Increments the monthly voice dump counter and persists to UserDefaults
     func incrementVoiceDumpCount() {
         voiceDumpsThisMonth += 1
         UserDefaults.standard.set(voiceDumpsThisMonth, forKey: "voiceDumpsThisMonth")
     }
 
+    /// Tracks voice recording duration and persists to UserDefaults
+    /// - Parameter duration: Recording duration in seconds
     func trackVoiceMinutes(duration: TimeInterval) {
         voiceMinutesUsedThisMonth += duration
         UserDefaults.standard.set(voiceMinutesUsedThisMonth, forKey: "voiceMinutesUsedThisMonth")
     }
 
+    /// Resets monthly usage counters - called automatically when new month detected
     func resetMonthlyUsage() {
         voiceDumpsThisMonth = 0
         voiceMinutesUsedThisMonth = 0
@@ -112,11 +138,17 @@ class MonetizationService: ObservableObject {
         UserDefaults.standard.set(0.0, forKey: "voiceMinutesUsedThisMonth")
     }
 
+    /// Checks if current recording duration has reached 80% of session limit
+    /// - Parameter currentDuration: Current recording duration in seconds
+    /// - Returns: True if should show warning (at 80%+), false otherwise
     func shouldWarnAboutTimeLimit(currentDuration: TimeInterval) -> Bool {
         let maxDuration = currentTier.maxVoiceDumpDuration
-        return currentDuration >= (maxDuration * 0.8) && currentDuration < maxDuration
+        return currentDuration >= (maxDuration * warningThreshold) && currentDuration < maxDuration
     }
 
+    /// Checks if current recording has exceeded maximum session duration
+    /// - Parameter currentDuration: Current recording duration in seconds
+    /// - Returns: True if limit exceeded, false otherwise
     func hasExceededTimeLimit(currentDuration: TimeInterval) -> Bool {
         return currentDuration >= currentTier.maxVoiceDumpDuration
     }

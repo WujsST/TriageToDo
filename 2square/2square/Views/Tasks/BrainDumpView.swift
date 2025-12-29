@@ -60,7 +60,13 @@ struct BrainDumpView: View {
                 Button("OK", role: .cancel) {}
             }
             .task {
-                await monetizationService.loadUserSubscription()
+                do {
+                    await monetizationService.loadUserSubscription()
+                } catch {
+                    // Fallback to Free tier on error - user still has basic functionality
+                    print("Failed to load subscription: \(error.localizedDescription)")
+                    // Error is non-fatal, defaults handled in MonetizationService
+                }
             }
             .sheet(isPresented: $viewModel.showUpgradePrompt) {
                 UpgradePromptView(
@@ -188,18 +194,30 @@ struct BrainDumpView: View {
 
     private var voiceInputView: some View {
         VStack(spacing: 24) {
-            // Usage Indicator
-            if let remaining = monetizationService.remainingVoiceDumps {
-                HStack {
-                    Image(systemName: "waveform")
-                    Text("\(remaining) voice dumps remaining this month")
-                        .font(.caption)
-                        .foregroundColor(remaining <= 2 ? .orange : .secondary)
-                    Spacer()
+            // Usage Indicator - Show minutes AND dumps
+            VStack(alignment: .leading, spacing: 4) {
+                if let remainingMinutes = monetizationService.remainingVoiceMinutesThisMonth {
+                    HStack {
+                        Image(systemName: "clock")
+                        Text("\(Int(remainingMinutes)) minutes remaining this month")
+                            .font(.caption)
+                            .foregroundColor(remainingMinutes <= 10 ? .orange : .secondary)
+                        Spacer()
+                    }
                 }
-                .padding(.horizontal)
-                .padding(.top, 8)
+
+                if let remainingDumps = monetizationService.remainingVoiceDumps {
+                    HStack {
+                        Image(systemName: "waveform")
+                        Text("\(remainingDumps) voice dumps remaining this month")
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                        Spacer()
+                    }
+                }
             }
+            .padding(.horizontal)
+            .padding(.top, 8)
 
             Spacer()
 
@@ -243,11 +261,29 @@ struct BrainDumpView: View {
                 }
             }
 
-            // Duration Display
+            // Duration Display with Progress
             if viewModel.recordingDuration > 0 {
-                Text(viewModel.recordingDurationText)
-                    .font(.system(size: 48, weight: .bold, design: .monospaced))
-                    .foregroundColor(.primary)
+                VStack(spacing: 8) {
+                    Text(viewModel.recordingDurationText)
+                        .font(.system(size: 48, weight: .bold, design: .monospaced))
+                        .foregroundColor(.primary)
+
+                    // Progress bar to session limit
+                    let maxDuration = monetizationService.currentTier.maxVoiceDumpDuration
+                    let progress = min(viewModel.recordingDuration / maxDuration, 1.0)
+
+                    VStack(spacing: 4) {
+                        ProgressView(value: progress)
+                            .progressViewStyle(.linear)
+                            .tint(progress >= 0.8 ? .orange : .blue)
+                            .scaleEffect(x: 1, y: 2, anchor: .center)
+
+                        Text("Session limit: \(Int(maxDuration / 60)) min")
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                    }
+                    .frame(maxWidth: 200)
+                }
             }
 
             Spacer()

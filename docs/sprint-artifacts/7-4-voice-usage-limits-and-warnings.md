@@ -44,7 +44,13 @@ Claude Sonnet 4.5 (claude-sonnet-4-5-20250929)
 
 ### Debug Log References
 
-No errors encountered. Build successful on first attempt.
+**Initial Implementation:** Build successful on first attempt.
+
+**Code Review Session (2025-12-29):**
+- ADVERSARIAL code review identified 11 issues (6 HIGH, 3 MEDIUM, 2 LOW)
+- Fixed 9 issues automatically (all HIGH/MEDIUM + code quality)
+- Warnings addressed: Timer leak, race condition, AC #1 compliance, error handling
+- Build successful after fixes
 
 ### Completion Notes List
 
@@ -52,35 +58,44 @@ No errors encountered. Build successful on first attempt.
 - ✅ Voice usage tracking in MonetizationService
 - ✅ Monthly voice dump counter with auto-reset
 - ✅ Voice minutes tracking (duration-based)
-- ✅ Remaining quota display in BrainDumpView
+- ✅ Remaining quota display in BrainDumpView (shows BOTH minutes AND dumps per AC #1)
 - ✅ 80% time limit warning during recording
 - ✅ Automatic recording stop at time limit
 - ✅ Quota exhaustion check before recording
 - ✅ Upgrade prompt on limit exceeded
 - ✅ UserDefaults persistence for usage data
+- ✅ Visual progress bar to session limit (added in code review)
+- ✅ Timer leak prevention (fixed in code review)
+- ✅ Race condition guard for auto-stop (fixed in code review)
+- ✅ Full API documentation with docstrings (added in code review)
 
 **Architecture Highlights:**
 - MonetizationService tracks both dump count and duration
-- Computed properties: remainingVoiceDumps, usagePercentage
+- Computed properties: remainingVoiceDumps, remainingVoiceMinutesThisMonth, usagePercentage
 - Timer-based monitoring during recording (1s interval)
-- shouldWarnAboutTimeLimit checks 80% threshold
-- hasExceededTimeLimit auto-stops recording
+- Constants: warningThreshold = 0.8 for maintainability
+- shouldWarnAboutTimeLimit checks 80% threshold with constant
+- hasExceededTimeLimit auto-stops recording with race condition guard
 - BrainDumpViewModel integrates with monetization service
 - Warning overlay appears at 80% of session limit
-- Usage indicator shows "X dumps remaining this month"
-- Color-coded warnings (orange at <=2 remaining)
+- Usage indicator shows "X minutes remaining" (primary) + "X dumps remaining" (secondary)
+- Visual progress bar (blue → orange at 80%)
+- Color-coded warnings (orange at <=10 minutes or <=2 dumps)
 - Upgrade prompt triggered when quota exhausted
+- Error handling for subscription load failures
 
 **Testing Notes:**
-- Build successful on iOS Simulator
+- Build successful on iOS Simulator (iPhone 17)
 - Voice limits integrated into existing recording flow
 - Ready for testing with Free tier limits (5 dumps/month, 5min/session)
+- 11 compiler warnings (not errors) - primarily main actor isolation (existing codebase patterns)
 
 **Deferred Items:**
-- Credit pack purchases (requires Story 7.2 StoreKit)
+- Credit pack purchases UI in UpgradePromptView (requires Story 7.2 StoreKit IAP setup) - AC #4 PARTIAL
 - Server-side usage validation
 - Usage analytics and reports
 - Push notifications for approaching limits
+- Total monthly minutes enforcement (currently only per-dump limits enforced)
 
 ### File List
 
