@@ -45,6 +45,10 @@ class TaskService: TaskServiceProtocol {
             throw TaskServiceError.authenticationRequired
         }
 
+        // Check active task count to determine if task should be queued
+        let activeTaskCount = taskRepository.countActiveTasksForUser(userId: currentUser.id.uuidString)
+        let shouldQueue = activeTaskCount >= AppConstants.maxActiveTasks
+
         // Create task in repository
         let taskEntity = taskRepository.createTask(
             id: UUID(),
@@ -54,7 +58,7 @@ class TaskService: TaskServiceProtocol {
             state: TodoTaskState.notStarted.rawValue,
             isFocus: false,
             priorityOrder: 0,
-            isQueued: false,
+            isQueued: shouldQueue,
             userId: currentUser.id.uuidString
         )
 
@@ -183,6 +187,56 @@ class TaskService: TaskServiceProtocol {
         try taskRepository.deleteTask(taskEntity)
     }
 
+    func fetchQueuedTasks() async throws -> [TodoTask] {
+        // Get current user ID
+        guard let currentUser = try await authService.getCurrentUser() else {
+            throw TaskServiceError.authenticationRequired
+        }
+
+        // Fetch queued tasks for user
+        let queuedTaskEntities = taskRepository.getQueuedTasksForUser(userId: currentUser.id.uuidString)
+
+        // Convert to TodoTask models
+        return queuedTaskEntities.map { taskEntityToTask($0) }
+    }
+
+    func promoteTask(_ taskId: UUID) async throws -> TodoTask {
+        // Get current user ID
+        guard let currentUser = try await authService.getCurrentUser() else {
+            throw TaskServiceError.authenticationRequired
+        }
+
+        // Fetch the task
+        guard let taskEntity = taskRepository.getTaskById(taskId) else {
+            throw TaskServiceError.taskNotFound
+        }
+
+        // Verify ownership
+        guard taskEntity.user_id == currentUser.id.uuidString else {
+            throw TaskServiceError.unauthorized
+        }
+
+        // Verify task is queued
+        guard taskEntity.is_queued else {
+            throw TaskServiceError.invalidInput("Task is not in the queue.")
+        }
+
+        // Check active task count
+        let activeTaskCount = taskRepository.countActiveTasksForUser(userId: currentUser.id.uuidString)
+        guard activeTaskCount < AppConstants.maxActiveTasks else {
+            throw TaskServiceError.activeTaskLimitReached
+        }
+
+        // Promote task (unqueue it)
+        taskEntity.is_queued = false
+
+        // Save changes
+        try taskRepository.updateTask(taskEntity)
+
+        // Return updated task
+        return taskEntityToTask(taskEntity)
+    }
+
     // MARK: - Private Helpers
 
     private func taskEntityToTask(_ entity: TaskEntity) -> TodoTask {
@@ -211,6 +265,7 @@ enum TaskServiceError: LocalizedError {
     case unauthorized
     case invalidInput(String)
     case multipleInProgressTasks(currentTaskTitle: String)
+    case activeTaskLimitReached
 
     var errorDescription: String? {
         switch self {
@@ -224,6 +279,8 @@ enum TaskServiceError: LocalizedError {
             return message
         case .multipleInProgressTasks(let currentTaskTitle):
             return "Only ONE task can be in progress at a time. Complete or pause '\(currentTaskTitle)' first."
+        case .activeTaskLimitReached:
+            return "You've reached the maximum of \(AppConstants.maxActiveTasks) active tasks. Complete or delete a task to add more."
         }
     }
 }

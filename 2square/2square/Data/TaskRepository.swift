@@ -117,4 +117,43 @@ class TaskRepository {
             return nil
         }
     }
+
+    func countActiveTasksForUser(userId: String) -> Int {
+        let request: NSFetchRequest<TaskEntity> = TaskEntity.fetchRequest()
+        request.predicate = NSPredicate(format: "user_id == %@ AND is_queued == NO", userId)
+
+        do {
+            return try viewContext.count(for: request)
+        } catch {
+            print("Error counting active tasks: \(error)")
+            return 0
+        }
+    }
+
+    func getQueuedTasksForUser(userId: String) -> [TaskEntity] {
+        let request: NSFetchRequest<TaskEntity> = TaskEntity.fetchRequest()
+        request.predicate = NSPredicate(format: "user_id == %@ AND is_queued == YES", userId)
+        request.sortDescriptors = [NSSortDescriptor(key: "created_at", ascending: true)]
+
+        do {
+            return try viewContext.fetch(request)
+        } catch {
+            print("Error fetching queued tasks: \(error)")
+            return []
+        }
+    }
+
+    func getOldestQueuedTaskForUser(userId: String) -> TaskEntity? {
+        let request: NSFetchRequest<TaskEntity> = TaskEntity.fetchRequest()
+        request.predicate = NSPredicate(format: "user_id == %@ AND is_queued == YES", userId)
+        request.sortDescriptors = [NSSortDescriptor(key: "created_at", ascending: true)]
+        request.fetchLimit = 1
+
+        do {
+            return try viewContext.fetch(request).first
+        } catch {
+            print("Error fetching oldest queued task: \(error)")
+            return nil
+        }
+    }
 }

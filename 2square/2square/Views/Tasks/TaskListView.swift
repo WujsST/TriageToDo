@@ -10,6 +10,7 @@ import SwiftUI
 struct TaskListView: View {
     @StateObject private var viewModel: TaskListViewModel
     @State private var showingCreateTask = false
+    @State private var showingQueue = false
 
     init(taskService: TaskServiceProtocol) {
         _viewModel = StateObject(wrappedValue: TaskListViewModel(taskService: taskService))
@@ -40,6 +41,18 @@ struct TaskListView: View {
             }
             .navigationTitle("Tasks")
             .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button(action: {
+                        showingQueue = true
+                    }) {
+                        HStack(spacing: 4) {
+                            Image(systemName: "list.bullet.clipboard")
+                            Text("Queue")
+                                .font(.subheadline)
+                        }
+                    }
+                }
+
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button(action: {
                         showingCreateTask = true
@@ -52,6 +65,9 @@ struct TaskListView: View {
             .sheet(isPresented: $showingCreateTask) {
                 CreateTaskView(taskService: viewModel.taskService)
             }
+            .sheet(isPresented: $showingQueue) {
+                QueueView(taskService: viewModel.taskService)
+            }
             .refreshable {
                 await viewModel.refreshTasks()
             }
@@ -60,6 +76,14 @@ struct TaskListView: View {
             }
             .onChange(of: showingCreateTask) { _, isShowing in
                 // Refresh task list when sheet is dismissed
+                if !isShowing {
+                    Task {
+                        await viewModel.refreshTasks()
+                    }
+                }
+            }
+            .onChange(of: showingQueue) { _, isShowing in
+                // Refresh task list when queue is dismissed
                 if !isShowing {
                     Task {
                         await viewModel.refreshTasks()
@@ -157,11 +181,15 @@ class MockTaskService: TaskServiceProtocol {
     func fetchTasks() async throws -> [TodoTask] {
         TodoTask.samples
     }
+    func fetchQueuedTasks() async throws -> [TodoTask] { [] }
     func updateTask(_ taskId: UUID, title: String, description: String?, category: TaskCategory) async throws -> TodoTask {
         TodoTask(id: taskId, title: title, taskDescription: description, category: category, userId: "preview")
     }
     func updateTaskState(_ taskId: UUID, newState: TodoTaskState) async throws -> TodoTask {
         TodoTask(id: taskId, title: "Sample Task", category: .work, state: newState, userId: "preview")
+    }
+    func promoteTask(_ taskId: UUID) async throws -> TodoTask {
+        TodoTask(id: taskId, title: "Promoted Task", category: .work, userId: "preview")
     }
     func deleteTask(_ taskId: UUID) async throws {}
 }
