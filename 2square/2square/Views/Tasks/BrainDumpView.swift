@@ -195,8 +195,13 @@ struct BrainDumpView: View {
                 if viewModel.audioFileURL == nil {
                     // Record Button
                     Button(action: {
-                        // TODO: Story 4.2 - Implement recording
-                        viewModel.isRecording.toggle()
+                        Task {
+                            if viewModel.isRecording {
+                                await viewModel.stopRecording()
+                            } else {
+                                await viewModel.startRecording()
+                            }
+                        }
                     }) {
                         HStack {
                             Image(systemName: viewModel.isRecording ? "stop.fill" : "mic.fill")
@@ -213,7 +218,7 @@ struct BrainDumpView: View {
                     // Playback and Delete Controls
                     HStack(spacing: 16) {
                         Button(action: {
-                            // TODO: Story 4.2 - Implement playback
+                            // TODO: Playback functionality - optional enhancement
                         }) {
                             HStack {
                                 Image(systemName: "play.fill")

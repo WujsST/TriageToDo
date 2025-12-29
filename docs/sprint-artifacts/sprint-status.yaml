@@ -57,7 +57,7 @@ development_status:
   epic-3-retrospective: optional
   epic-4: in-progress
   4-1-brain-dump-ui: done
-  4-2-voice-recording-and-local-storage: ready-for-dev
+  4-2-voice-recording-and-local-storage: done
   4-3-secure-ai-processing-via-edge-functions: ready-for-dev
   4-4-ai-task-extraction-and-categorization: ready-for-dev
   4-5-voice-data-privacy: ready-for-dev

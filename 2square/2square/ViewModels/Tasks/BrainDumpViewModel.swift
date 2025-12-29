@@ -26,6 +26,7 @@ class BrainDumpViewModel: ObservableObject {
     // MARK: - Dependencies
 
     private let taskService: TaskServiceProtocol
+    private let audioRecorder: AudioRecorder
     private var cancellables = Set<AnyCancellable>()
     private var draftTimer: Timer?
 
@@ -71,10 +72,12 @@ class BrainDumpViewModel: ObservableObject {
 
     // MARK: - Initialization
 
-    init(taskService: TaskServiceProtocol) {
+    init(taskService: TaskServiceProtocol, audioRecorder: AudioRecorder? = nil) {
         self.taskService = taskService
+        self.audioRecorder = audioRecorder ?? AudioRecorder()
         loadDraft()
         setupAutosave()
+        setupAudioRecorderBindings()
     }
 
     // MARK: - Public Methods
@@ -117,6 +120,40 @@ class BrainDumpViewModel: ObservableObject {
     }
 
     func clearRecording() {
+        if let url = audioFileURL {
+            try? audioRecorder.deleteRecording(at: url)
+        }
+        audioFileURL = nil
+        recordingDuration = 0
+    }
+
+    func startRecording() async {
+        do {
+            let url = try audioRecorder.startRecording()
+            // URL will be set via binding from audioRecorder
+        } catch {
+            errorMessage = "Failed to start recording: \(error.localizedDescription)"
+            showAlert = true
+        }
+    }
+
+    func stopRecording() async {
+        if let url = audioRecorder.stopRecording() {
+            // Encrypt the recording
+            do {
+                let encryptedURL = try EncryptionHelper.encryptFile(at: url)
+                audioFileURL = encryptedURL
+            } catch {
+                errorMessage = "Failed to encrypt recording: \(error.localizedDescription)"
+                showAlert = true
+                // Keep unencrypted file if encryption fails
+                audioFileURL = url
+            }
+        }
+    }
+
+    func cancelRecording() {
+        audioRecorder.cancelRecording()
         audioFileURL = nil
         recordingDuration = 0
     }
@@ -156,6 +193,16 @@ class BrainDumpViewModel: ObservableObject {
         draftTimer = Timer.scheduledTimer(withTimeInterval: 30.0, repeats: true) { [weak self] _ in
             self?.saveDraft()
         }
+    }
+
+    private func setupAudioRecorderBindings() {
+        // Bind recording state from AudioRecorder
+        audioRecorder.$isRecording
+            .assign(to: &$isRecording)
+
+        // Bind recording duration from AudioRecorder
+        audioRecorder.$recordingDuration
+            .assign(to: &$recordingDuration)
     }
 
     private func saveDraft() {
