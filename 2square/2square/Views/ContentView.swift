@@ -27,8 +27,8 @@ struct ContentView: View {
             if authService.isAuthenticated {
                 // User is logged in
                 if hasCompletedOnboarding {
-                    // Returning user → Main app (Task List)
-                    TaskListView(taskService: taskService)
+                    // Returning user → Main app (Focus View)
+                    FocusView(taskService: taskService)
                         .transition(.opacity)
                 } else {
                     // First-time user → Onboarding

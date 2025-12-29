@@ -62,9 +62,9 @@ development_status:
   4-4-ai-task-extraction-and-categorization: ready-for-dev
   4-5-voice-data-privacy: ready-for-dev
   epic-4-retrospective: optional
-  epic-5: in-progress
+  epic-5: done
   5-1-prioritization-screen: done
-  5-2-main-execution-focus-screen: ready-for-dev
+  5-2-main-execution-focus-screen: done
   epic-5-retrospective: optional
   epic-6: done
   6-1-automatic-timer-on-state-change: done
