@@ -1,6 +1,6 @@
 # Story 1.1: Project Initialization & Dependency Setup
 
-Status: Ready for Review
+Status: done
 
 ## Story
 

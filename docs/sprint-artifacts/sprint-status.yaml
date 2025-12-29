@@ -50,7 +50,7 @@ development_status:
   epic-2-retrospective: optional
   epic-3: in-progress
   3-1-manual-task-creation-display: done
-  3-2-edit-and-delete-tasks: ready-for-dev
+  3-2-edit-and-delete-tasks: done
   3-3-implement-triage-checkbox-ui-logic: ready-for-dev
   3-4-enforce-single-in-progress-task: ready-for-dev
   3-5-task-limits-and-queue: ready-for-dev

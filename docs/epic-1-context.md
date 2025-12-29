@@ -1,4 +1,4 @@
-# Epic 1 Technical Context: Foundation & Core Setup
+/# Epic 1 Technical Context: Foundation & Core Setup
 
 **Author:** Winston (Architect)
 **Date:** 2025-12-13

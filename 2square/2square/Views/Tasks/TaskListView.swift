@@ -75,9 +75,27 @@ struct TaskListView: View {
                 if viewModel.hasTasksInCategory(category) {
                     Section {
                         ForEach(viewModel.tasksForCategory(category)) { task in
-                            TaskRowView(task: task)
-                                .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12))
-                                .listRowSeparator(.hidden)
+                            NavigationLink {
+                                TaskDetailView(task: task, taskService: viewModel.taskService)
+                                    .onDisappear {
+                                        Task {
+                                            await viewModel.refreshTasks()
+                                        }
+                                    }
+                            } label: {
+                                TaskRowView(task: task)
+                            }
+                            .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12))
+                            .listRowSeparator(.hidden)
+                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                Button(role: .destructive) {
+                                    Task {
+                                        await viewModel.deleteTask(task)
+                                    }
+                                } label: {
+                                    Label("Delete", systemImage: "trash")
+                                }
+                            }
                         }
                     } header: {
                         HStack {
@@ -130,4 +148,8 @@ class MockTaskService: TaskServiceProtocol {
     func fetchTasks() async throws -> [TodoTask] {
         TodoTask.samples
     }
+    func updateTask(_ taskId: UUID, title: String, description: String?, category: TaskCategory) async throws -> TodoTask {
+        TodoTask(id: taskId, title: title, taskDescription: description, category: category, userId: "preview")
+    }
+    func deleteTask(_ taskId: UUID) async throws {}
 }

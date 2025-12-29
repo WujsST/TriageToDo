@@ -3,7 +3,17 @@
     "allow": [
       "WebSearch",
       "Bash(gh auth login)",
-      "Bash(gh repo create:*)"
+      "Bash(gh repo create:*)",
+      "SlashCommand(/bmad:bmm:workflows:create-story)",
+      "WebFetch(domain:supabase.com)",
+      "Bash(cd:*)",
+      "Bash(xcodebuild:*)",
+      "Bash(find:*)",
+      "Bash(xcrun simctl boot:*)",
+      "Bash(open -a Simulator:*)",
+      "Bash(xcrun simctl install:*)",
+      "Bash(xcrun simctl:*)",
+      "Bash(gh issue:*)"
     ],
     "deny": [],
     "ask": []

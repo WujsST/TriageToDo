@@ -79,6 +79,18 @@ class TaskListViewModel: ObservableObject {
         groupTasksByCategory()
     }
 
+    func deleteTask(_ task: TodoTask) async {
+        do {
+            try await taskService.deleteTask(task.id)
+
+            // Remove from local array
+            tasks.removeAll { $0.id == task.id }
+            groupTasksByCategory()
+        } catch {
+            errorMessage = "Failed to delete task: \(error.localizedDescription)"
+        }
+    }
+
     // MARK: - Category Helpers
 
     func tasksForCategory(_ category: TaskCategory) -> [TodoTask] {

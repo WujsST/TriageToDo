@@ -75,6 +75,65 @@ class TaskService: TaskServiceProtocol {
         return taskEntities.map { taskEntityToTask($0) }
     }
 
+    func updateTask(_ taskId: UUID, title: String, description: String?, category: TaskCategory) async throws -> TodoTask {
+        // Get current user ID
+        guard let currentUser = try await authService.getCurrentUser() else {
+            throw TaskServiceError.authenticationRequired
+        }
+
+        // Fetch the task
+        guard let taskEntity = taskRepository.getTaskById(taskId) else {
+            throw TaskServiceError.taskNotFound
+        }
+
+        // Verify ownership
+        guard taskEntity.user_id == currentUser.id.uuidString else {
+            throw TaskServiceError.unauthorized
+        }
+
+        // Validate input
+        guard !title.trimmingCharacters(in: .whitespaces).isEmpty else {
+            throw TaskServiceError.invalidInput("Title cannot be empty")
+        }
+        guard title.count >= 3 && title.count <= 200 else {
+            throw TaskServiceError.invalidInput("Title must be between 3 and 200 characters")
+        }
+        if let desc = description, desc.count > 1000 {
+            throw TaskServiceError.invalidInput("Description cannot exceed 1000 characters")
+        }
+
+        // Update task entity
+        taskEntity.title = title
+        taskEntity.task_description = description
+        taskEntity.category = category.rawValue
+
+        // Save changes
+        try taskRepository.updateTask(taskEntity)
+
+        // Return updated task
+        return taskEntityToTask(taskEntity)
+    }
+
+    func deleteTask(_ taskId: UUID) async throws {
+        // Get current user ID
+        guard let currentUser = try await authService.getCurrentUser() else {
+            throw TaskServiceError.authenticationRequired
+        }
+
+        // Fetch the task
+        guard let taskEntity = taskRepository.getTaskById(taskId) else {
+            throw TaskServiceError.taskNotFound
+        }
+
+        // Verify ownership
+        guard taskEntity.user_id == currentUser.id.uuidString else {
+            throw TaskServiceError.unauthorized
+        }
+
+        // Delete task (cascade delete will handle time entries)
+        try taskRepository.deleteTask(taskEntity)
+    }
+
     // MARK: - Private Helpers
 
     private func taskEntityToTask(_ entity: TaskEntity) -> TodoTask {
@@ -100,6 +159,7 @@ class TaskService: TaskServiceProtocol {
 enum TaskServiceError: LocalizedError {
     case authenticationRequired
     case taskNotFound
+    case unauthorized
     case invalidInput(String)
 
     var errorDescription: String? {
@@ -108,6 +168,8 @@ enum TaskServiceError: LocalizedError {
             return "You must be logged in to manage tasks."
         case .taskNotFound:
             return "Task not found."
+        case .unauthorized:
+            return "You don't have permission to modify this task."
         case .invalidInput(let message):
             return message
         }

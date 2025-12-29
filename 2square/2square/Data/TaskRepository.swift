@@ -67,4 +67,27 @@ class TaskRepository {
             return []
         }
     }
+
+    func updateTask(_ task: TaskEntity) throws {
+        task.updated_at = Date()
+        CoreDataStack.shared.saveContext()
+    }
+
+    func deleteTask(_ task: TaskEntity) throws {
+        viewContext.delete(task)
+        CoreDataStack.shared.saveContext()
+    }
+
+    func getTaskById(_ id: UUID) -> TaskEntity? {
+        let request: NSFetchRequest<TaskEntity> = TaskEntity.fetchRequest()
+        request.predicate = NSPredicate(format: "id == %@", id as CVarArg)
+        request.fetchLimit = 1
+
+        do {
+            return try viewContext.fetch(request).first
+        } catch {
+            print("Error fetching task by ID: \(error)")
+            return nil
+        }
+    }
 }
