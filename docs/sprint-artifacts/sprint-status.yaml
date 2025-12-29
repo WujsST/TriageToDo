@@ -66,11 +66,11 @@ development_status:
   5-1-prioritization-screen: ready-for-dev
   5-2-main-execution-focus-screen: ready-for-dev
   epic-5-retrospective: optional
-  epic-6: in-progress
+  epic-6: done
   6-1-automatic-timer-on-state-change: done
   6-2-real-time-timer-display: done
   6-3-manual-time-adjustment-crash-recovery: done
-  6-4-basic-weekly-stats-dashboard: ready-for-dev
+  6-4-basic-weekly-stats-dashboard: done
   epic-6-retrospective: optional
   epic-7: backlog
   7-1-implement-subscription-tiers-feature-gating: ready-for-dev

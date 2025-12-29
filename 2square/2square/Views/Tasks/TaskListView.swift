@@ -63,6 +63,11 @@ struct TaskListView: View {
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     HStack(spacing: 16) {
+                        NavigationLink(destination: StatsView(taskService: viewModel.taskService, timeTrackingService: timeTrackingService)) {
+                            Image(systemName: "chart.bar.fill")
+                                .font(.title3)
+                        }
+
                         Button(action: {
                             showingQueue = true
                         }) {

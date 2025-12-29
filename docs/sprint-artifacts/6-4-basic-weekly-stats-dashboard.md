@@ -1,6 +1,6 @@
 # Story 6.4: Basic Weekly Stats Dashboard
 
-Status: ready-for-dev
+Status: done
 
 ## Story
 
@@ -52,3 +52,50 @@ so that I can review my progress.
 ### Agent Model Used
 
 Claude Sonnet 4.5 (claude-sonnet-4-5-20250929)
+
+### Debug Log References
+
+Fixed missing Combine import in StatsViewModel.
+
+### Completion Notes List
+
+**Implementation Achievements:**
+- ✅ StatsViewModel with weekly metrics calculations
+- ✅ StatsView dashboard UI with stat cards
+- ✅ Tasks completed this week counter
+- ✅ Hours tracked this week calculation
+- ✅ Current streak calculator (consecutive days)
+- ✅ Overdue tasks detection (focus tasks > 7 days old)
+- ✅ Export to clipboard functionality
+- ✅ Share sheet integration
+- ✅ Navigation link in TaskListView toolbar
+
+**Architecture Highlights:**
+- StatsViewModel calculates metrics from tasks and time entries
+- Week start calculated using Calendar yearForWeekOfYear components
+- Streak logic counts consecutive days with completed tasks
+- Overdue detection filters focus tasks older than 7 days
+- Export generates formatted text summary with emojis
+- StatCardView reusable component for metric display
+- ShareSheet UIViewControllerRepresentable for iOS sharing
+- Pull-to-refresh support for stats updates
+
+**Testing Notes:**
+- Build successful on iOS Simulator
+- Stats dashboard integrated into navigation
+- Ready for testing with real task and time entry data
+
+**Deferred Items:**
+- Charts/graphs for visual statistics
+- Monthly/yearly stats views
+- Category breakdown in stats
+- Streak history tracking
+
+### File List
+
+**New Files:**
+- `2square/2square/ViewModels/Tasks/StatsViewModel.swift` - Stats calculations and data
+- `2square/2square/Views/Tasks/StatsView.swift` - Weekly stats dashboard UI
+
+**Modified Files:**
+- `2square/2square/Views/Tasks/TaskListView.swift` - Added stats navigation link
