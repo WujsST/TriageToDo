@@ -41,6 +41,24 @@ struct TaskListView: View {
                     }
                 }
             }
+            .sheet(isPresented: $timeTrackingService.needsRecovery) {
+                if let entry = timeTrackingService.recoveryEntry,
+                   let task = viewModel.tasks.first(where: { $0.id == entry.taskId }) {
+                    TimerRecoveryView(
+                        taskTitle: task.title,
+                        elapsedTime: entry.duration,
+                        onAccept: {
+                            timeTrackingService.acceptRecovery()
+                        },
+                        onReject: {
+                            timeTrackingService.rejectRecovery()
+                        }
+                    )
+                    .presentationDetents([.medium])
+                    .presentationDragIndicator(.hidden)
+                    .interactiveDismissDisabled()
+                }
+            }
             .navigationTitle("Tasks")
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {

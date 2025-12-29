@@ -15,6 +15,8 @@ class TimeTrackingService: ObservableObject {
 
     @Published var activeTimer: TimeEntry?
     @Published var currentDuration: TimeInterval = 0
+    @Published var needsRecovery: Bool = false
+    @Published var recoveryEntry: TimeEntry?
 
     // MARK: - Private Properties
 
@@ -30,9 +32,47 @@ class TimeTrackingService: ObservableObject {
 
     init() {
         loadActiveTimer()
-        if activeTimer != nil {
-            startTimer()
+        checkForRecovery()
+    }
+
+    // MARK: - Crash Recovery
+
+    func checkForRecovery() {
+        guard let entry = activeTimer else { return }
+
+        // Check if timer is from today
+        if Calendar.current.isDateInToday(entry.startTime) {
+            // Timer needs recovery - ask user
+            recoveryEntry = entry
+            needsRecovery = true
+            // Don't auto-start timer until user responds
+        } else {
+            // Stale timer - discard
+            clearActiveTimer()
+            activeTimer = nil
         }
+    }
+
+    func acceptRecovery() {
+        guard var entry = recoveryEntry else { return }
+
+        // Set end time to now and save
+        entry.endTime = Date()
+        saveCompletedEntry(entry)
+
+        // Clear recovery state
+        needsRecovery = false
+        recoveryEntry = nil
+        clearActiveTimer()
+        activeTimer = nil
+    }
+
+    func rejectRecovery() {
+        // Discard recovered time
+        needsRecovery = false
+        recoveryEntry = nil
+        clearActiveTimer()
+        activeTimer = nil
     }
 
     // MARK: - Public Methods
@@ -206,5 +246,27 @@ extension TimeTrackingService {
     func getTotalTime(for taskId: UUID) -> TimeInterval {
         let entries = getCompletedEntries(for: taskId)
         return entries.reduce(0) { $0 + $1.duration }
+    }
+
+    func updateTimeEntry(_ entryId: UUID, newDuration: TimeInterval) {
+        var entries = getCompletedEntries()
+
+        // Find and update the entry
+        if let index = entries.firstIndex(where: { $0.id == entryId }) {
+            var entry = entries[index]
+
+            // Calculate new end time based on new duration
+            entry.endTime = entry.startTime.addingTimeInterval(newDuration)
+
+            entries[index] = entry
+
+            // Save updated entries
+            do {
+                let data = try JSONEncoder().encode(entries)
+                UserDefaults.standard.set(data, forKey: completedEntriesKey)
+            } catch {
+                print("Failed to update time entry: \(error)")
+            }
+        }
     }
 }

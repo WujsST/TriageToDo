@@ -1,6 +1,6 @@
 # Story 6.3: Manual Time Adjustment & Crash Recovery
 
-Status: ready-for-dev
+Status: done
 
 ## Story
 
@@ -56,3 +56,48 @@ App Launch:
 ### Agent Model Used
 
 Claude Sonnet 4.5 (claude-sonnet-4-5-20250929)
+
+### Debug Log References
+
+No compilation errors encountered.
+
+### Completion Notes List
+
+**Implementation Achievements:**
+- ✅ TimerRecoveryView component for crash recovery UI
+- ✅ TimeAdjustmentView component for manual time editing
+- ✅ Crash recovery logic in TimeTrackingService.checkForRecovery()
+- ✅ Accept/reject recovery methods
+- ✅ UpdateTimeEntry method for manual adjustments
+- ✅ Recovery prompt shown on app launch if timer exists
+- ✅ Stale timer detection (discard if not from today)
+- ✅ Interactive dismissal disabled for recovery prompt
+
+**Architecture Highlights:**
+- TimerRecoveryView with orange warning icon and dual action buttons
+- TimeAdjustmentView with hour/minute wheel pickers
+- Minimum 1-minute validation for time adjustments
+- Recovery state tracked via @Published needsRecovery and recoveryEntry
+- Recovery prompt shown as modal sheet in TaskListView
+- Auto-saves recovered time with end time set to Date()
+- Manual adjustment calculates new endTime from startTime + newDuration
+
+**Testing Notes:**
+- Build successful on iOS Simulator
+- Recovery logic implemented and integrated
+- Ready for testing with simulated app termination
+
+**Deferred Items:**
+- Long-press gesture on time entries for manual adjustment (requires time entry list UI)
+- Core Data TimeEntry entity (using UserDefaults for MVP)
+- Real device crash testing
+
+### File List
+
+**New Files:**
+- `2square/2square/Views/Components/TimerRecoveryView.swift` - Crash recovery prompt UI
+- `2square/2square/Views/Components/TimeAdjustmentView.swift` - Manual time adjustment sheet
+
+**Modified Files:**
+- `2square/2square/Services/TimeTrackingService.swift` - Added recovery logic and updateTimeEntry method
+- `2square/2square/Views/Tasks/TaskListView.swift` - Added recovery sheet presentation
