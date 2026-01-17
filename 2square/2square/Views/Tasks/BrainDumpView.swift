@@ -12,7 +12,15 @@ struct BrainDumpView: View {
     @StateObject private var monetizationService: MonetizationService
     @Environment(\.dismiss) private var dismiss
 
+    // Navigation state for menu items
+    @State private var showSettings = false
+    @State private var showNotes = false
+    @State private var showStats = false
+
+    private let taskService: TaskServiceProtocol
+
     init(taskService: TaskServiceProtocol, monetizationService: MonetizationService? = nil) {
+        self.taskService = taskService
         let authService = AuthService(supabase: SupabaseClientProvider.shared.client)
         let monetization = monetizationService ?? MonetizationService(authService: authService)
         _monetizationService = StateObject(wrappedValue: monetization)
@@ -20,39 +28,49 @@ struct BrainDumpView: View {
     }
 
     var body: some View {
-        NavigationView {
-            VStack(spacing: 0) {
-                // Mode Selector
-                modePicker
+        VStack(spacing: 0) {
+            // Mode Selector
+            modePicker
 
-                // Content Area
-                TabView(selection: $viewModel.inputMode) {
-                    textInputView
-                        .tag(InputMode.text)
+            // Content Area
+            TabView(selection: $viewModel.inputMode) {
+                textInputView
+                    .tag(InputMode.text)
 
-                    voiceInputView
-                        .tag(InputMode.voice)
-                }
-                .tabViewStyle(.page(indexDisplayMode: .never))
-
-                // Submit Button
-                submitButton
+                voiceInputView
+                    .tag(InputMode.voice)
             }
+            .tabViewStyle(.page(indexDisplayMode: .never))
+
+            // Submit Button
+            submitButton
+        }
             .navigationTitle("Brain Dump")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
-                    Button("Cancel") {
-                        dismiss()
-                    }
-                }
-
-                if viewModel.inputMode == .text && !viewModel.textInput.isEmpty {
-                    ToolbarItem(placement: .navigationBarTrailing) {
-                        Button("Clear") {
-                            viewModel.clearDraft()
+                    Menu {
+                        Button {
+                            showSettings = true
+                        } label: {
+                            Label("Settings", systemImage: "gearshape")
                         }
-                        .foregroundColor(.red)
+
+                        Button {
+                            showNotes = true
+                        } label: {
+                            Label("Notes", systemImage: "doc.text")
+                        }
+
+                        Button {
+                            showStats = true
+                        } label: {
+                            Label("Statistics", systemImage: "chart.bar")
+                        }
+                    } label: {
+                        Image(systemName: "line.3.horizontal")
+                            .font(.title2)
+                            .foregroundColor(.black)
                     }
                 }
             }
@@ -110,7 +128,38 @@ struct BrainDumpView: View {
                     }
                 }
             )
-        }
+            .sheet(isPresented: $viewModel.showNoteView) {
+                if let brainDump = viewModel.savedBrainDump {
+                    NavigationView {
+                        BrainDumpNoteView(
+                            brainDump: brainDump,
+                            taskService: taskService,
+                            onTasksCreated: {
+                                viewModel.showNoteView = false
+                                // Tasks created - user can go to Prioritize tab
+                            }
+                        )
+                    }
+                }
+            }
+            .sheet(isPresented: $showSettings) {
+                NavigationView {
+                    SettingsView()
+                }
+            }
+            .sheet(isPresented: $showNotes) {
+                NavigationView {
+                    BrainDumpHistoryListView()
+                }
+            }
+            .sheet(isPresented: $showStats) {
+                NavigationView {
+                    StatsView(
+                        taskService: taskService,
+                        timeTrackingService: TimeTrackingService()
+                    )
+                }
+            }
     }
 
     // MARK: - Mode Picker
@@ -118,11 +167,8 @@ struct BrainDumpView: View {
     private var modePicker: some View {
         Picker("Input Mode", selection: $viewModel.inputMode) {
             ForEach(InputMode.allCases, id: \.self) { mode in
-                HStack {
-                    Image(systemName: mode.icon)
-                    Text(mode.rawValue)
-                }
-                .tag(mode)
+                Image(systemName: mode.icon)
+                    .tag(mode)
             }
         }
         .pickerStyle(.segmented)
@@ -160,11 +206,7 @@ struct BrainDumpView: View {
                     },
                     alignment: .topLeading
                 )
-                .padding(.horizontal, 8)
-                .background(
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(Color(uiColor: .systemGray6))
-                )
+                .scrollContentBackground(.hidden)
                 .onChange(of: viewModel.textInput) { _, newValue in
                     // Enforce max length
                     if newValue.count > 5000 {
@@ -187,7 +229,8 @@ struct BrainDumpView: View {
                     .foregroundColor(.orange)
             }
         }
-        .padding()
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
     }
 
     // MARK: - Voice Input View
@@ -250,14 +293,20 @@ struct BrainDumpView: View {
                         .font(.headline)
                 }
             } else {
-                VStack(spacing: 12) {
-                    Image(systemName: "mic.circle.fill")
-                        .font(.system(size: 100))
-                        .foregroundColor(.blue)
+                Button(action: {
+                    Task {
+                        await viewModel.startRecording()
+                    }
+                }) {
+                    VStack(spacing: 12) {
+                        Image(systemName: "mic.circle.fill")
+                            .font(.system(size: 100))
+                            .foregroundColor(.blue)
 
-                    Text("Tap to start recording")
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
+                        Text("Tap to start recording")
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+                    }
                 }
             }
 
@@ -290,60 +339,39 @@ struct BrainDumpView: View {
 
             // Recording Controls
             VStack(spacing: 16) {
-                if viewModel.audioFileURL == nil {
-                    // Record Button
+                if viewModel.isRecording {
+                    // Stop Recording Button (only show during recording)
                     Button(action: {
                         Task {
-                            if viewModel.isRecording {
-                                await viewModel.stopRecording()
-                            } else {
-                                await viewModel.startRecording()
-                            }
+                            await viewModel.stopRecording()
                         }
                     }) {
                         HStack {
-                            Image(systemName: viewModel.isRecording ? "stop.fill" : "mic.fill")
-                            Text(viewModel.isRecording ? "Stop Recording" : "Start Recording")
+                            Image(systemName: "stop.fill")
+                            Text("Stop Recording")
                         }
                         .font(.headline)
                         .foregroundColor(.white)
                         .padding()
                         .frame(maxWidth: .infinity)
-                        .background(viewModel.isRecording ? Color.red : Color.blue)
+                        .background(Color.red)
                         .cornerRadius(12)
                     }
-                } else {
-                    // Playback and Delete Controls
-                    HStack(spacing: 16) {
-                        Button(action: {
-                            // TODO: Playback functionality - optional enhancement
-                        }) {
-                            HStack {
-                                Image(systemName: "play.fill")
-                                Text("Play")
-                            }
-                            .font(.headline)
-                            .foregroundColor(.white)
-                            .padding()
-                            .frame(maxWidth: .infinity)
-                            .background(Color.blue)
-                            .cornerRadius(12)
+                } else if viewModel.audioFileURL != nil {
+                    // Delete Control
+                    Button(action: {
+                        viewModel.clearRecording()
+                    }) {
+                        HStack {
+                            Image(systemName: "trash.fill")
+                            Text("Delete")
                         }
-
-                        Button(action: {
-                            viewModel.clearRecording()
-                        }) {
-                            HStack {
-                                Image(systemName: "trash.fill")
-                                Text("Delete")
-                            }
-                            .font(.headline)
-                            .foregroundColor(.white)
-                            .padding()
-                            .frame(maxWidth: .infinity)
-                            .background(Color.red)
-                            .cornerRadius(12)
-                        }
+                        .font(.headline)
+                        .foregroundColor(.white)
+                        .padding()
+                        .frame(maxWidth: .infinity)
+                        .background(Color.red)
+                        .cornerRadius(12)
                     }
                 }
 
@@ -361,32 +389,32 @@ struct BrainDumpView: View {
     // MARK: - Submit Button
 
     private var submitButton: some View {
-        VStack(spacing: 0) {
-            Divider()
+        HStack {
+            Spacer()
 
-            Button(action: {
-                Task {
-                    await viewModel.submitBrainDump()
-                }
-            }) {
-                HStack {
+            if viewModel.canSubmit {
+                Button(action: {
+                    Task {
+                        await viewModel.submitBrainDump()
+                    }
+                }) {
                     if viewModel.isProcessing {
                         ProgressView()
                             .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                            .frame(width: 56, height: 56)
+                            .background(Circle().fill(Color.blue))
                     } else {
-                        Image(systemName: "brain.head.profile")
-                        Text("Process Brain Dump")
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 56))
+                            .foregroundColor(.blue)
                     }
                 }
-                .font(.headline)
-                .foregroundColor(.white)
-                .frame(maxWidth: .infinity)
-                .padding()
-                .background(viewModel.canSubmit ? Color.blue : Color.gray)
-                .cornerRadius(0)
+                .disabled(viewModel.isProcessing)
             }
-            .disabled(!viewModel.canSubmit || viewModel.isProcessing)
+
+            Spacer()
         }
+        .padding(.bottom, 20)
     }
 }
 

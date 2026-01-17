@@ -13,38 +13,25 @@ import Combine
 class PrioritizationViewModel: ObservableObject {
     // MARK: - Published Properties
 
-    @Published var availableTasks: [TodoTask] = []
-    @Published var selectedTasks: [TodoTask] = []
+    @Published var allTasks: [TodoTask] = []
     @Published var errorMessage: String?
     @Published var showAlert: Bool = false
     @Published var showUpgradePrompt: Bool = false
     @Published var upgradePromptMessage: String = ""
+    @Published var showAddTaskDialog: Bool = false
+    @Published var newTaskTitle: String = ""
+    @Published var newTaskText: String = ""  // For inline input
+    @Published var lastAddedTaskId: UUID? = nil  // Track newly added task for showing input below
 
     // MARK: - Dependencies
 
     private let taskService: TaskServiceProtocol
     private let monetizationService: MonetizationService
+    private var autoSaveTask: Task<Void, Never>?
 
     // MARK: - Constants
 
-    private let minFocusTasks = 1
-    private var maxFocusTasks: Int {
-        monetizationService.currentTier.maxFocusTasks
-    }
-
-    // MARK: - Computed Properties
-
-    var canProceed: Bool {
-        selectedTasks.count >= minFocusTasks && selectedTasks.count <= maxFocusTasks
-    }
-
-    var selectionCountText: String {
-        "\(selectedTasks.count) / \(maxFocusTasks) selected"
-    }
-
-    var canSelectMore: Bool {
-        selectedTasks.count < maxFocusTasks
-    }
+    private let autoSaveDelay: TimeInterval = 0.5
 
     // MARK: - Initialization
 
@@ -57,15 +44,11 @@ class PrioritizationViewModel: ObservableObject {
 
     func loadTasks() async {
         do {
-            let allTasks = try await taskService.fetchTasks()
+            let tasks = try await taskService.fetchTasks()
 
-            // Filter to non-completed, non-queued tasks
-            availableTasks = allTasks.filter { task in
-                task.state != .completed && !task.isQueued
-            }
-
-            // Pre-select already focused tasks
-            selectedTasks = availableTasks.filter { $0.isFocus }
+            // Filter to non-completed, non-queued tasks, sorted by priority
+            allTasks = tasks
+                .filter { $0.state != .completed && !$0.isQueued }
                 .sorted { $0.priorityOrder < $1.priorityOrder }
         } catch {
             errorMessage = "Failed to load tasks: \(error.localizedDescription)"
@@ -73,55 +56,96 @@ class PrioritizationViewModel: ObservableObject {
         }
     }
 
-    func toggleTaskSelection(_ task: TodoTask) {
-        if let index = selectedTasks.firstIndex(where: { $0.id == task.id }) {
-            // Deselect
-            selectedTasks.remove(at: index)
-        } else {
-            // Check if trying to exceed tier limit
-            let newCount = selectedTasks.count + 1
-            let accessResult = monetizationService.canSelectFocusTasks(count: newCount)
-
-            if !accessResult.isAllowed {
-                upgradePromptMessage = accessResult.denialReason ?? "Upgrade to select more tasks."
-                showUpgradePrompt = true
-                return
-            }
-
-            // Select if not at max
-            guard canSelectMore else {
-                errorMessage = "You can only select up to \(maxFocusTasks) focus tasks."
-                showAlert = true
-                return
-            }
-            selectedTasks.append(task)
-        }
-    }
-
-    func isTaskSelected(_ task: TodoTask) -> Bool {
-        selectedTasks.contains(where: { $0.id == task.id })
-    }
-
     func moveTask(from source: IndexSet, to destination: Int) {
-        selectedTasks.move(fromOffsets: source, toOffset: destination)
+        allTasks.move(fromOffsets: source, toOffset: destination)
+        scheduleAutoSave()
     }
 
-    func savePrioritization() async -> Bool {
-        guard canProceed else {
-            errorMessage = "Please select between \(minFocusTasks) and \(maxFocusTasks) tasks."
+    func addQuickTask() async {
+        guard !newTaskTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            errorMessage = "Task title cannot be empty"
             showAlert = true
-            return false
+            return
         }
 
         do {
-            // Update focus tasks with priority order
-            let taskIds = selectedTasks.map { $0.id }
-            try await taskService.updateFocusTasks(taskIds)
-            return true
+            let newTask = try await taskService.createTask(
+                title: newTaskTitle,
+                description: nil,
+                category: .work
+            )
+
+            // Add to task list
+            allTasks.append(newTask)
+
+            // Reset input
+            newTaskTitle = ""
+            showAddTaskDialog = false
+
+            // Save new order
+            scheduleAutoSave()
         } catch {
-            errorMessage = "Failed to save prioritization: \(error.localizedDescription)"
+            errorMessage = "Failed to create task: \(error.localizedDescription)"
             showAlert = true
-            return false
+        }
+    }
+
+    /// Add task from inline input box
+    func addInlineTask() async {
+        let trimmedText = newTaskText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedText.isEmpty else { return }
+
+        do {
+            let newTask = try await taskService.createTask(
+                title: trimmedText,
+                description: nil,
+                category: .work
+            )
+
+            // Add to task list
+            allTasks.append(newTask)
+
+            // Track last added task for showing input below it
+            lastAddedTaskId = newTask.id
+
+            // Reset input
+            newTaskText = ""
+
+            // Save new order
+            scheduleAutoSave()
+        } catch {
+            errorMessage = "Failed to create task: \(error.localizedDescription)"
+            showAlert = true
+        }
+    }
+
+    /// Clear the last added task tracking (hide secondary input)
+    func clearLastAddedTask() {
+        lastAddedTaskId = nil
+    }
+
+    // MARK: - Private Methods
+
+    private func scheduleAutoSave() {
+        autoSaveTask?.cancel()
+
+        autoSaveTask = Task {
+            do {
+                try await Task.sleep(nanoseconds: UInt64(autoSaveDelay * 1_000_000_000))
+                await savePrioritization()
+            } catch {
+                // Task was cancelled
+            }
+        }
+    }
+
+    private func savePrioritization() async {
+        do {
+            // Save priority order for all tasks
+            try await taskService.updateTaskPriorities(allTasks.map { $0.id })
+        } catch {
+            errorMessage = "Failed to save: \(error.localizedDescription)"
+            showAlert = true
         }
     }
 }

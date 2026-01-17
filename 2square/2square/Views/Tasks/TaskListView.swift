@@ -246,4 +246,5 @@ class MockTaskService: TaskServiceProtocol {
     }
     func deleteTask(_ taskId: UUID) async throws {}
     func updateFocusTasks(_ taskIds: [UUID]) async throws {}
+    func updateTaskPriorities(_ taskIds: [UUID]) async throws {}
 }

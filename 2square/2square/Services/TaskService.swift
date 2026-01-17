@@ -9,6 +9,9 @@ class TaskService: TaskServiceProtocol {
         self.taskRepository = taskRepository
         self.authService = authService
         self.timeTrackingService = timeTrackingService ?? TimeTrackingService()
+
+        // Run migration on first init to fix any legacy tasks
+        taskRepository.migrateAllTasks()
     }
 
     func createTask(title: String) async throws {
@@ -264,6 +267,22 @@ class TaskService: TaskServiceProtocol {
                 taskId: taskId,
                 isFocus: true,
                 priorityOrder: Int16(index)
+            )
+        }
+    }
+
+    func updateTaskPriorities(_ taskIds: [UUID]) async throws {
+        // Get current user ID
+        guard let currentUser = try await authService.getCurrentUser() else {
+            throw TaskServiceError.authenticationRequired
+        }
+
+        // Update priority order for all tasks
+        for (index, taskId) in taskIds.enumerated() {
+            try taskRepository.updatePriorityOrder(
+                taskId: taskId,
+                priorityOrder: Int16(index),
+                userId: currentUser.id.uuidString
             )
         }
     }

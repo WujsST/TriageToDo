@@ -31,4 +31,29 @@ enum TaskCategory: String, CaseIterable, Codable {
         case .health: return .orange
         }
     }
+
+    // MARK: - Minimalist Pill Tag Properties
+
+    /// Subtle pill background color (10% opacity for minimalist design)
+    var pillBackgroundColor: Color {
+        switch self {
+        case .work: return Theme.Colors.categoryWork.opacity(0.1)
+        case .personal: return Theme.Colors.categoryPersonal.opacity(0.1)
+        case .health: return Theme.Colors.categoryHealth.opacity(0.1)
+        }
+    }
+
+    /// Pill text color (solid color for contrast)
+    var pillTextColor: Color {
+        switch self {
+        case .work: return Theme.Colors.categoryWork
+        case .personal: return Theme.Colors.categoryPersonal
+        case .health: return Theme.Colors.categoryHealth
+        }
+    }
+
+    /// Short label for pill tags (no emoji, uppercase)
+    var pillLabel: String {
+        return self.rawValue
+    }
 }

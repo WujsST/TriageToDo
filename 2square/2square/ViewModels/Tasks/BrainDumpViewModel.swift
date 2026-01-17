@@ -13,7 +13,7 @@ import Combine
 class BrainDumpViewModel: ObservableObject {
     // MARK: - Published Properties
 
-    @Published var inputMode: InputMode = .text
+    @Published var inputMode: InputMode = .voice
     @Published var textInput: String = ""
     @Published var isRecording: Bool = false
     @Published var recordingDuration: TimeInterval = 0
@@ -29,11 +29,22 @@ class BrainDumpViewModel: ObservableObject {
     // MARK: - Dependencies
 
     private let taskService: TaskServiceProtocol
+    private let aiService: AIServiceProtocol
+    private let brainDumpAIService: BrainDumpAIServiceProtocol
     private let audioRecorder: AudioRecorder
     private let monetizationService: MonetizationService
     private var cancellables = Set<AnyCancellable>()
     private var draftTimer: Timer?
     private var recordingCheckTimer: Timer?
+    
+    // MARK: - Extracted Tasks (for review before creating)
+    @Published var extractedTasks: [ExtractedTask] = []
+    @Published var showTaskReview: Bool = false
+    @Published var tasksCreatedSuccessfully: Bool = false
+
+    // MARK: - Note View Navigation
+    @Published var showNoteView: Bool = false
+    @Published var savedBrainDump: BrainDump? = nil
 
     // MARK: - Constants
 
@@ -41,6 +52,7 @@ class BrainDumpViewModel: ObservableObject {
     private let minTextLength = 10
     private let minRecordingDuration: TimeInterval = 5.0
     private let draftKey = "brain_dump_draft"
+    private let anonymousUserIdKey = "anonymous_user_id"
 
     // MARK: - Computed Properties
 
@@ -77,10 +89,12 @@ class BrainDumpViewModel: ObservableObject {
 
     // MARK: - Initialization
 
-    init(taskService: TaskServiceProtocol, monetizationService: MonetizationService, audioRecorder: AudioRecorder? = nil) {
+    init(taskService: TaskServiceProtocol, monetizationService: MonetizationService, audioRecorder: AudioRecorder? = nil, aiService: AIServiceProtocol? = nil, brainDumpAIService: BrainDumpAIServiceProtocol? = nil) {
         self.taskService = taskService
         self.monetizationService = monetizationService
         self.audioRecorder = audioRecorder ?? AudioRecorder()
+        self.aiService = aiService ?? AIService()
+        self.brainDumpAIService = brainDumpAIService ?? BrainDumpAIService()
         loadDraft()
         setupAutosave()
         setupAudioRecorderBindings()
@@ -183,27 +197,91 @@ class BrainDumpViewModel: ObservableObject {
     }
 
     // MARK: - Private Methods
+    
+    private func getEffectiveUserId() async -> String {
+        let authService = AuthService(supabase: SupabaseClientProvider.shared.client)
+        
+        // Try to get authenticated user first
+        if let user = try? await authService.getCurrentUser() {
+            return user.id.uuidString
+        }
+        
+        // Fallback: use or create anonymous user ID for offline support
+        if let existingId = UserDefaults.standard.string(forKey: anonymousUserIdKey) {
+            return existingId
+        }
+        
+        let newId = UUID().uuidString
+        UserDefaults.standard.set(newId, forKey: anonymousUserIdKey)
+        return newId
+    }
 
     private func submitTextBrainDump() async throws {
-        // TODO: Story 4.3 - Send to AI Edge Function for processing
-        // For now, just show success message
-        print("Submitting text brain dump: \(textInput)")
+        // Save to database (works offline)
+        let repository = BrainDumpRepository()
+        let userId = await getEffectiveUserId()
 
-        // Clear draft after successful submission
+        var brainDump = try await repository.saveBrainDump(
+            content: textInput,
+            inputType: .text,
+            duration: nil,
+            userId: userId
+        )
+
+        print("✅ Text brain dump saved with ID: \(brainDump.id)")
+
+        // Process with AI to extract summary and tasks
+        let aiResult = try await brainDumpAIService.processNote(content: textInput)
+        brainDump = try await repository.updateAIResults(
+            id: brainDump.id,
+            summary: aiResult.summary,
+            extractedTasks: aiResult.extractedTasks
+        )
+
+        // Clear draft after successful save
         clearDraft()
+
+        // Navigate to note view
+        savedBrainDump = brainDump
+        showNoteView = true
     }
 
     private func submitVoiceBrainDump() async throws {
-        // TODO: Story 4.2 - Upload audio file
-        // TODO: Story 4.3 - Send to AI Edge Function for transcription and processing
         guard let audioURL = audioFileURL else {
             throw BrainDumpError.noAudioFile
         }
 
-        print("Submitting voice brain dump from: \(audioURL.path)")
+        // Save to database
+        let repository = BrainDumpRepository()
+        let userId = await getEffectiveUserId()
+
+        // TODO: Integrate OpenAI Whisper API for real transcription
+        // For now, use placeholder text
+        let transcription = "[Voice recording - \(Int(recordingDuration))s] Transcription will be available when Whisper API is integrated."
+
+        var brainDump = try await repository.saveBrainDump(
+            content: transcription,
+            inputType: .voice,
+            duration: recordingDuration,
+            userId: userId
+        )
+
+        print("✅ Voice brain dump saved with ID: \(brainDump.id), duration: \(recordingDuration)s")
+
+        // Process with AI to extract summary and tasks (from transcription)
+        let aiResult = try await brainDumpAIService.processNote(content: transcription)
+        brainDump = try await repository.updateAIResults(
+            id: brainDump.id,
+            summary: aiResult.summary,
+            extractedTasks: aiResult.extractedTasks
+        )
 
         // Clear recording after successful submission
         clearRecording()
+
+        // Navigate to note view
+        savedBrainDump = brainDump
+        showNoteView = true
     }
 
     private func loadDraft() {

@@ -22,4 +22,17 @@
         <attribute name="total_duration" attributeType="Float" usesScalarValueType="YES" defaultValueString="0.0" isOptional="NO" isTransient="NO"/>
         <relationship name="task" destinationEntity="TaskEntity" inverseName="timeEntries" inverseEntity="TaskEntity" toMany="NO" deletionRule="Nullify"/>
     </entity>
+    <entity name="BrainDumpEntity" representedClassName="BrainDumpEntity" codeGenerationType="class">
+        <attribute name="id" attributeType="UUID" usesScalarValueType="NO" isOptional="NO" isTransient="NO" indexed="YES"/>
+        <attribute name="content" attributeType="String" usesScalarValueType="NO" isOptional="NO" isTransient="NO"/>
+        <attribute name="input_type" attributeType="String" usesScalarValueType="NO" isOptional="NO" isTransient="NO"/>
+        <attribute name="duration" attributeType="Double" usesScalarValueType="YES" defaultValueString="0.0" isOptional="YES" isTransient="NO"/>
+        <attribute name="created_at" attributeType="Date" usesScalarValueType="NO" isOptional="NO" isTransient="NO" indexed="YES"/>
+        <attribute name="updated_at" attributeType="Date" usesScalarValueType="NO" isOptional="YES" isTransient="NO"/>
+        <attribute name="user_id" attributeType="String" usesScalarValueType="NO" isOptional="NO" isTransient="NO" indexed="YES"/>
+        <attribute name="extracted_tasks_count" attributeType="Integer 16" usesScalarValueType="YES" defaultValueString="0" isOptional="NO" isTransient="NO"/>
+        <attribute name="ai_summary" attributeType="String" usesScalarValueType="NO" isOptional="YES" isTransient="NO"/>
+        <attribute name="ai_extracted_tasks" attributeType="String" usesScalarValueType="NO" isOptional="YES" isTransient="NO"/>
+        <attribute name="ai_processed_at" attributeType="Date" usesScalarValueType="NO" isOptional="YES" isTransient="NO"/>
+    </entity>
 </model>

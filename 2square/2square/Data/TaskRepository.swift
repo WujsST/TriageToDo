@@ -3,6 +3,56 @@ import CoreData
 class TaskRepository {
     private let viewContext = CoreDataStack.shared.viewContext
 
+    // MARK: - Migration
+
+    func migrateAllTasks() {
+        let request: NSFetchRequest<TaskEntity> = TaskEntity.fetchRequest()
+
+        do {
+            let allTasks = try viewContext.fetch(request)
+            print("🔧 Migrating \(allTasks.count) tasks...")
+
+            for task in allTasks {
+                var needsSave = false
+
+                // Fix category
+                if task.category == nil || task.category?.isEmpty == true {
+                    task.category = "Work"
+                    needsSave = true
+                    print("  ✓ Fixed category for task: \(task.title ?? "untitled")")
+                }
+
+                // Fix user_id
+                if task.user_id == nil || task.user_id?.isEmpty == true {
+                    task.user_id = "legacy-user"
+                    needsSave = true
+                    print("  ✓ Fixed user_id for task: \(task.title ?? "untitled")")
+                }
+
+                // Fix state
+                if task.state == nil || task.state?.isEmpty == true {
+                    task.state = "not_started"
+                    needsSave = true
+                    print("  ✓ Fixed state for task: \(task.title ?? "untitled")")
+                }
+
+                if needsSave {
+                    task.updated_at = Date()
+                }
+            }
+
+            if viewContext.hasChanges {
+                try viewContext.save()
+                print("✅ Migration completed successfully!")
+            } else {
+                print("✅ No migration needed - all tasks are valid")
+            }
+        } catch {
+            print("❌ Migration error: \(error)")
+            print("❌ Error details: \(error.localizedDescription)")
+        }
+    }
+
     func createTask(id: UUID, title: String, task_description: String?, created_at: Date, is_focus: Bool, priority_order: Int16, is_queued: Bool, state: String) {
         let task = TaskEntity(context: viewContext)
         task.id = id
@@ -13,6 +63,9 @@ class TaskRepository {
         task.priority_order = priority_order
         task.is_queued = is_queued
         task.state = state
+        // Set required fields with defaults for legacy compatibility
+        task.category = "Work"
+        task.user_id = "legacy-user"
         CoreDataStack.shared.saveContext()
     }
 
@@ -69,6 +122,17 @@ class TaskRepository {
     }
 
     func updateTask(_ task: TaskEntity) throws {
+        // Ensure all required fields are set before saving
+        if task.category == nil || task.category?.isEmpty == true {
+            task.category = "Work"
+        }
+        if task.user_id == nil || task.user_id?.isEmpty == true {
+            task.user_id = "legacy-user"
+        }
+        if task.state == nil || task.state?.isEmpty == true {
+            task.state = TodoTaskState.notStarted.rawValue
+        }
+
         task.updated_at = Date()
         CoreDataStack.shared.saveContext()
     }
@@ -162,6 +226,17 @@ class TaskRepository {
             throw NSError(domain: "TaskRepository", code: 404, userInfo: [NSLocalizedDescriptionKey: "Task not found"])
         }
 
+        // Ensure ALL required fields are set (fix for legacy tasks)
+        if task.category == nil || task.category?.isEmpty == true {
+            task.category = "Work"
+        }
+        if task.state == nil || task.state?.isEmpty == true {
+            task.state = TodoTaskState.notStarted.rawValue
+        }
+        if task.user_id == nil || task.user_id?.isEmpty == true {
+            task.user_id = "legacy-user"
+        }
+
         task.is_focus = isFocus
         task.priority_order = priorityOrder
 
@@ -170,18 +245,52 @@ class TaskRepository {
 
     func clearAllFocusFlags(userId: String) throws {
         let request: NSFetchRequest<TaskEntity> = TaskEntity.fetchRequest()
-        request.predicate = NSPredicate(format: "user_id == %@ AND is_focus == YES", userId)
+        // Clear focus for both current user and legacy tasks
+        request.predicate = NSPredicate(format: "(user_id == %@ OR user_id == %@) AND is_focus == YES", userId, "legacy-user")
 
         do {
             let focusTasks = try viewContext.fetch(request)
             for task in focusTasks {
+                // Ensure ALL required fields are set (fix for legacy tasks)
+                if task.category == nil || task.category?.isEmpty == true {
+                    task.category = "Work"
+                }
+                if task.state == nil || task.state?.isEmpty == true {
+                    task.state = TodoTaskState.notStarted.rawValue
+                }
+                // Update legacy tasks to use current userId
+                if task.user_id == nil || task.user_id?.isEmpty == true || task.user_id == "legacy-user" {
+                    task.user_id = userId
+                }
+
                 task.is_focus = false
                 task.priority_order = 0
             }
             try viewContext.save()
         } catch {
             print("Error clearing focus flags: \(error)")
+            print("Validation error details: \(error.localizedDescription)")
             throw error
         }
+    }
+
+    func updatePriorityOrder(taskId: UUID, priorityOrder: Int16, userId: String) throws {
+        guard let task = getTaskById(taskId) else {
+            throw NSError(domain: "TaskRepository", code: 404, userInfo: [NSLocalizedDescriptionKey: "Task not found"])
+        }
+
+        // Ensure ALL required fields are set
+        if task.category == nil || task.category?.isEmpty == true {
+            task.category = "Work"
+        }
+        if task.state == nil || task.state?.isEmpty == true {
+            task.state = TodoTaskState.notStarted.rawValue
+        }
+        if task.user_id == nil || task.user_id?.isEmpty == true {
+            task.user_id = userId
+        }
+
+        task.priority_order = priorityOrder
+        try updateTask(task)
     }
 }

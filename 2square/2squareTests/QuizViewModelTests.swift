@@ -9,35 +9,47 @@ import XCTest
 @testable import _square
 
 /// Mock TaskService for testing
-class MockTaskService: TaskServiceProtocol {
+class QuizMockTaskService: TaskServiceProtocol {
     var createTaskCallCount = 0
     var createdTasks: [(title: String, category: String, isFocus: Bool, priorityOrder: Int)] = []
     var shouldFail = false
 
-    func createTask(title: String) async throws {
-        // Not used in quiz
-    }
+    func createTask(title: String) async throws {}
 
     func createTask(title: String, category: String, isFocus: Bool, priorityOrder: Int) async throws -> UUID {
         createTaskCallCount += 1
         createdTasks.append((title, category, isFocus, priorityOrder))
-
-        if shouldFail {
-            throw NSError(domain: "test", code: 1, userInfo: nil)
-        }
-
+        if shouldFail { throw NSError(domain: "test", code: 1, userInfo: nil) }
         return UUID()
     }
+
+    func createTask(title: String, description: String?, category: TaskCategory) async throws -> TodoTask {
+        TodoTask(title: title, taskDescription: description, category: category, userId: "test")
+    }
+    func fetchTasks() async throws -> [TodoTask] { [] }
+    func fetchQueuedTasks() async throws -> [TodoTask] { [] }
+    func updateTask(_ taskId: UUID, title: String, description: String?, category: TaskCategory) async throws -> TodoTask {
+        TodoTask(id: taskId, title: title, taskDescription: description, category: category, userId: "test")
+    }
+    func updateTaskState(_ taskId: UUID, newState: TodoTaskState) async throws -> TodoTask {
+        TodoTask(id: taskId, title: "Task", category: .work, state: newState, userId: "test")
+    }
+    func promoteTask(_ taskId: UUID) async throws -> TodoTask {
+        TodoTask(id: taskId, title: "Task", category: .work, userId: "test")
+    }
+    func deleteTask(_ taskId: UUID) async throws {}
+    func updateFocusTasks(_ taskIds: [UUID]) async throws {}
+    func updateTaskPriorities(_ taskIds: [UUID]) async throws {}
 }
 
 /// Unit tests for QuizViewModel
 @MainActor
 final class QuizViewModelTests: XCTestCase {
-    var mockTaskService: MockTaskService!
+    var mockTaskService: QuizMockTaskService!
     var viewModel: QuizViewModel!
 
     override func setUp() async throws {
-        mockTaskService = MockTaskService()
+        mockTaskService = QuizMockTaskService()
         viewModel = QuizViewModel(taskService: mockTaskService)
     }
 

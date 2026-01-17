@@ -11,4 +11,5 @@ protocol TaskServiceProtocol {
     func promoteTask(_ taskId: UUID) async throws -> TodoTask
     func deleteTask(_ taskId: UUID) async throws
     func updateFocusTasks(_ taskIds: [UUID]) async throws
+    func updateTaskPriorities(_ taskIds: [UUID]) async throws
 }

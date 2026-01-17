@@ -1,5 +1,5 @@
 import Foundation
 
 protocol AIServiceProtocol {
-    // Placeholder for AI service methods
+    func extractTasks(from text: String) async throws -> [ExtractedTask]
 }

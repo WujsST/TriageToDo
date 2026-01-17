@@ -12,7 +12,15 @@ struct PrioritizationView: View {
     @StateObject private var monetizationService: MonetizationService
     @Environment(\.dismiss) private var dismiss
 
+    // Navigation state for menu items
+    @State private var showSettings = false
+    @State private var showNotes = false
+    @State private var showStats = false
+
+    private let taskService: TaskServiceProtocol
+
     init(taskService: TaskServiceProtocol, monetizationService: MonetizationService? = nil) {
+        self.taskService = taskService
         let authService = AuthService(supabase: SupabaseClientProvider.shared.client)
         let monetization = monetizationService ?? MonetizationService(authService: authService)
         _monetizationService = StateObject(wrappedValue: monetization)
@@ -23,21 +31,21 @@ struct PrioritizationView: View {
         VStack(spacing: 0) {
             // Header
             VStack(spacing: 12) {
-                Text("Select Focus Tasks")
+                Text("Order Your Tasks")
                     .font(.title2)
                     .fontWeight(.bold)
 
-                Text("Choose 1-5 most important tasks for today")
+                Text("Drag to reorder. Top 5 will show on Focus screen.")
                     .font(.subheadline)
                     .foregroundColor(.secondary)
                     .multilineTextAlignment(.center)
 
-                // Selection counter
+                // Task count
                 HStack {
-                    Image(systemName: viewModel.canProceed ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
-                        .foregroundColor(viewModel.canProceed ? .green : .orange)
+                    Image(systemName: "list.number")
+                        .foregroundColor(.blue)
 
-                    Text(viewModel.selectionCountText)
+                    Text("\(viewModel.allTasks.count) tasks")
                         .font(.subheadline)
                         .fontWeight(.medium)
                 }
@@ -45,52 +53,117 @@ struct PrioritizationView: View {
                 .padding(.horizontal, 16)
                 .background(
                     RoundedRectangle(cornerRadius: 8)
-                        .fill(viewModel.canProceed ? Color.green.opacity(0.1) : Color.orange.opacity(0.1))
+                        .fill(Color.blue.opacity(0.1))
                 )
             }
             .padding()
-            .background(Color(.systemGroupedBackground))
+            .background(Color.white)
 
-            // Main content
-            if viewModel.selectedTasks.isEmpty {
-                availableTasksList
-            } else {
-                TabView {
-                    availableTasksList
-                        .tabItem {
-                            Label("Available", systemImage: "list.bullet")
-                        }
-
-                    selectedTasksList
-                        .tabItem {
-                            Label("Selected", systemImage: "star.fill")
-                        }
-                }
-            }
-
-            // Bottom action button
-            Button(action: {
-                Task {
-                    if await viewModel.savePrioritization() {
-                        dismiss()
+            // Inline task input box
+            InlineTaskInput(
+                text: $viewModel.newTaskText,
+                placeholder: "Add task...",
+                onSubmit: {
+                    Task {
+                        await viewModel.addInlineTask()
                     }
+                },
+                onVoiceInput: nil
+            )
+            .padding(.horizontal, Theme.Spacing.md)
+            .padding(.bottom, Theme.Spacing.sm)
+
+            // Reorderable task list
+            if viewModel.allTasks.isEmpty {
+                VStack(spacing: 16) {
+                    Spacer()
+                    Image(systemName: "tray")
+                        .font(.system(size: 48))
+                        .foregroundColor(.gray)
+                    Text("No tasks yet")
+                        .font(.headline)
+                        .foregroundColor(.secondary)
+                    Text("Type above to add your first task")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                    Spacer()
                 }
-            }) {
-                HStack {
-                    Image(systemName: "checkmark.circle.fill")
-                    Text("Confirm Selection")
+            } else {
+                List {
+                    ForEach(Array(viewModel.allTasks.enumerated()), id: \.element.id) { index, task in
+                        VStack(spacing: 0) {
+                            HStack {
+                                // Priority number (top 5 highlighted)
+                                ZStack {
+                                    Circle()
+                                        .fill(index < 5 ? Color.blue : Color.gray.opacity(0.3))
+                                        .frame(width: 32, height: 32)
+
+                                    Text("\(index + 1)")
+                                        .font(.headline)
+                                        .fontWeight(.bold)
+                                        .foregroundColor(index < 5 ? .white : .gray)
+                                }
+
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(task.title)
+                                        .font(.body)
+                                        .fontWeight(.medium)
+                                        .foregroundColor(index < 5 ? .primary : .secondary)
+
+                                    HStack {
+                                        Text(task.category.icon)
+                                        Text(task.category.rawValue)
+                                            .font(.caption)
+                                            .foregroundColor(.secondary)
+                                    }
+                                }
+
+                                Spacer()
+
+                                if index < 5 {
+                                    Image(systemName: "star.fill")
+                                        .foregroundColor(.yellow)
+                                        .font(.caption)
+                                }
+                            }
+                        }
+                    }
+                    .onMove(perform: viewModel.moveTask)
                 }
-                .frame(maxWidth: .infinity)
-                .padding()
-                .background(viewModel.canProceed ? Color.blue : Color.gray)
-                .foregroundColor(.white)
-                .cornerRadius(12)
+                .listStyle(.plain)
+                .environment(\.editMode, .constant(.active))
             }
-            .disabled(!viewModel.canProceed)
-            .padding()
         }
         .navigationTitle("Prioritize")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarLeading) {
+                Menu {
+                    Button {
+                        showSettings = true
+                    } label: {
+                        Label("Settings", systemImage: "gearshape")
+                    }
+
+                    Button {
+                        showNotes = true
+                    } label: {
+                        Label("Notes", systemImage: "doc.text")
+                    }
+
+                    Button {
+                        showStats = true
+                    } label: {
+                        Label("Statistics", systemImage: "chart.bar")
+                    }
+                } label: {
+                    Image(systemName: "line.3.horizontal")
+                        .font(.title2)
+                        .foregroundColor(.black)
+                }
+            }
+        }
         .task {
             await monetizationService.loadUserSubscription()
             await viewModel.loadTasks()
@@ -110,105 +183,28 @@ struct PrioritizationView: View {
                     viewModel.showUpgradePrompt = false
                 },
                 onUpgrade: {
-                    // TODO: Navigate to subscription management (Story 7.2)
                     viewModel.showUpgradePrompt = false
                 }
             )
             .presentationDetents([.large])
         }
-    }
-
-    // MARK: - Available Tasks List
-
-    private var availableTasksList: some View {
-        List {
-            ForEach(viewModel.availableTasks) { task in
-                Button(action: {
-                    viewModel.toggleTaskSelection(task)
-                }) {
-                    HStack {
-                        // Selection indicator
-                        Image(systemName: viewModel.isTaskSelected(task) ? "checkmark.circle.fill" : "circle")
-                            .foregroundColor(viewModel.isTaskSelected(task) ? .blue : .gray)
-                            .font(.title3)
-
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(task.title)
-                                .font(.body)
-                                .fontWeight(.medium)
-                                .foregroundColor(.primary)
-
-                            HStack {
-                                Text(task.category.icon)
-                                Text(task.category.rawValue)
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
-                            }
-                        }
-
-                        Spacer()
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
+        .sheet(isPresented: $showSettings) {
+            NavigationView {
+                SettingsView()
             }
         }
-        .listStyle(.plain)
-    }
-
-    // MARK: - Selected Tasks List (with reordering)
-
-    private var selectedTasksList: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Drag to reorder by priority")
-                .font(.caption)
-                .foregroundColor(.secondary)
-                .padding(.horizontal)
-
-            List {
-                ForEach(Array(viewModel.selectedTasks.enumerated()), id: \.element.id) { index, task in
-                    HStack {
-                        // Priority number
-                        ZStack {
-                            Circle()
-                                .fill(Color.blue)
-                                .frame(width: 32, height: 32)
-
-                            Text("\(index + 1)")
-                                .font(.headline)
-                                .fontWeight(.bold)
-                                .foregroundColor(.white)
-                        }
-
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(task.title)
-                                .font(.body)
-                                .fontWeight(.medium)
-
-                            HStack {
-                                Text(task.category.icon)
-                                Text(task.category.rawValue)
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
-                            }
-                        }
-
-                        Spacer()
-
-                        Button(action: {
-                            viewModel.toggleTaskSelection(task)
-                        }) {
-                            Image(systemName: "xmark.circle.fill")
-                                .foregroundColor(.red)
-                                .font(.title3)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-                .onMove(perform: viewModel.moveTask)
+        .sheet(isPresented: $showNotes) {
+            NavigationView {
+                BrainDumpHistoryListView()
             }
-            .listStyle(.plain)
-            .environment(\.editMode, .constant(.active))
+        }
+        .sheet(isPresented: $showStats) {
+            NavigationView {
+                StatsView(
+                    taskService: taskService,
+                    timeTrackingService: TimeTrackingService()
+                )
+            }
         }
     }
 }

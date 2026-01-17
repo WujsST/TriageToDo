@@ -2,14 +2,21 @@
 //  FocusView.swift
 //  2square
 //
-//  Created by AI Dev Agent on 29/12/2025.
+//  Redesigned by UX Designer Agent on 31/12/2024.
 //
 
 import SwiftUI
 
+enum HomeTab {
+    case focus
+    case brainDump
+    case prioritize
+}
+
 struct FocusView: View {
     @StateObject private var viewModel: FocusViewModel
     @StateObject private var timeTrackingService = TimeTrackingService()
+    @State private var selectedTab: HomeTab = .focus
 
     init(taskService: TaskServiceProtocol) {
         _viewModel = StateObject(wrappedValue: FocusViewModel(taskService: taskService))
@@ -17,24 +24,26 @@ struct FocusView: View {
 
     var body: some View {
         NavigationView {
-            ZStack {
-                if viewModel.isEmpty {
-                    emptyState
-                } else {
-                    focusTaskList
+            VStack(spacing: 0) {
+                // Main content based on selected tab
+                switch selectedTab {
+                case .focus:
+                    focusContent
+                case .brainDump:
+                    brainDumpContent
+                case .prioritize:
+                    prioritizeContent
                 }
 
-                // Error message overlay
-                if let errorMessage = viewModel.errorMessage {
-                    VStack {
-                        Spacer()
-                        Text(errorMessage)
-                            .font(.subheadline)
-                            .foregroundColor(.white)
-                            .padding()
-                            .background(Color.red)
-                            .cornerRadius(8)
-                            .padding()
+                // Toggle switch at bottom
+                bottomToggle
+            }
+            .background(Color.white.ignoresSafeArea())
+            .navigationBarHidden(selectedTab == .focus)
+            .onChange(of: selectedTab) { _, newTab in
+                if newTab == .focus {
+                    Task {
+                        await viewModel.refreshTasks()
                     }
                 }
             }
@@ -56,35 +65,20 @@ struct FocusView: View {
                     .interactiveDismissDisabled()
                 }
             }
-            .navigationTitle("Focus")
-            .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    HStack(spacing: 16) {
-                        NavigationLink(destination: StatsView(taskService: getTaskService(), timeTrackingService: timeTrackingService)) {
-                            Image(systemName: "chart.bar.fill")
-                                .font(.title3)
+            .sheet(isPresented: $viewModel.showBatchCompletionModal) {
+                FocusBatchCompletionModal(
+                    remainingTaskCount: viewModel.remainingTaskCount,
+                    onLoadNext: {
+                        Task {
+                            await viewModel.loadNextBatch()
                         }
-
-                        NavigationLink(destination: BrainDumpView(taskService: getTaskService())) {
-                            Image(systemName: "brain.head.profile")
-                                .font(.title3)
-                        }
+                    },
+                    onMaybeLater: {
+                        viewModel.showBatchCompletionModal = false
                     }
-                }
-
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    HStack(spacing: 16) {
-                        NavigationLink(destination: PrioritizationView(taskService: getTaskService())) {
-                            Image(systemName: "star.circle.fill")
-                                .font(.title3)
-                        }
-
-                        NavigationLink(destination: TaskListView(taskService: getTaskService())) {
-                            Image(systemName: "list.bullet")
-                                .font(.title3)
-                        }
-                    }
-                }
+                )
+                .presentationDetents([.fraction(0.45)])
+                .presentationDragIndicator(.visible)
             }
             .refreshable {
                 await viewModel.refreshTasks()
@@ -100,114 +94,167 @@ struct FocusView: View {
         }
     }
 
-    private var focusTaskList: some View {
-        List {
-            ForEach(Array(viewModel.focusTasks.enumerated()), id: \.element.id) { index, task in
-                NavigationLink {
-                    TaskDetailView(task: task, taskService: getTaskService())
-                        .onDisappear {
-                            Task {
-                                await viewModel.refreshTasks()
-                            }
-                        }
-                } label: {
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack {
-                            // Priority badge
-                            Circle()
-                                .fill(Color.blue)
-                                .frame(width: 32, height: 32)
-                                .overlay(
-                                    Text("\(index + 1)")
-                                        .font(.headline)
-                                        .foregroundColor(.white)
-                                )
+    // MARK: - Bottom Toggle Switch
 
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(task.title)
-                                    .font(.headline)
+    private var bottomToggle: some View {
+        HStack(spacing: 0) {
+            Button(action: {
+                selectedTab = .focus
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            }) {
+                Image(systemName: "checkmark.circle")
+                    .font(.system(size: 22, weight: .medium))
+                    .foregroundColor(selectedTab == .focus ? .white : .gray)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+                    .background(
+                        RoundedRectangle(cornerRadius: 25)
+                            .fill(selectedTab == .focus ? Color.blue : Color.clear)
+                    )
+            }
 
-                                if let description = task.taskDescription {
-                                    Text(description)
-                                        .font(.subheadline)
-                                        .foregroundColor(.secondary)
-                                        .lineLimit(2)
-                                }
+            Button(action: {
+                selectedTab = .brainDump
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            }) {
+                Image(systemName: "mic.fill")
+                    .font(.system(size: 22, weight: .medium))
+                    .foregroundColor(selectedTab == .brainDump ? .white : .gray)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+                    .background(
+                        RoundedRectangle(cornerRadius: 25)
+                            .fill(selectedTab == .brainDump ? Color.blue : Color.clear)
+                    )
+            }
 
-                                HStack {
-                                    Text(task.category.icon)
-                                    Text(task.category.rawValue)
-                                        .font(.caption)
-                                        .foregroundColor(.secondary)
-
-                                    Spacer()
-
-                                    if task.state == .inProgress,
-                                       let activeTimer = timeTrackingService.activeTimer,
-                                       activeTimer.taskId == task.id {
-                                        TimerDisplayView(duration: timeTrackingService.currentDuration, compact: true)
-                                    }
-                                }
-                            }
-
-                            Spacer()
-
-                            // Triage checkbox
-                            Button(action: {
-                                Task {
-                                    await viewModel.toggleTaskState(task)
-                                }
-                            }) {
-                                Text(task.state.rawValue)
-                                    .font(.system(size: 32))
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                    .padding(.vertical, 8)
-                }
-                .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12))
-                .listRowSeparator(.hidden)
-                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                    Button(role: .destructive) {
-                        Task {
-                            await viewModel.deleteTask(task)
-                        }
-                    } label: {
-                        Label("Delete", systemImage: "trash")
-                    }
-                }
+            Button(action: {
+                selectedTab = .prioritize
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            }) {
+                Image(systemName: "star.fill")
+                    .font(.system(size: 22, weight: .medium))
+                    .foregroundColor(selectedTab == .prioritize ? .white : .gray)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+                    .background(
+                        RoundedRectangle(cornerRadius: 25)
+                            .fill(selectedTab == .prioritize ? Color.blue : Color.clear)
+                    )
             }
         }
-        .listStyle(.plain)
+        .padding(4)
+        .background(
+            RoundedRectangle(cornerRadius: 30)
+                .fill(Color(white: 0.95))
+        )
+        .padding(.horizontal, 20)
+        .padding(.bottom, 20)
     }
 
-    private var emptyState: some View {
-        VStack(spacing: 20) {
-            Image(systemName: "star.circle")
-                .font(.system(size: 80))
-                .foregroundColor(.gray)
+    // MARK: - Focus Content
 
-            Text("No Focus Tasks")
-                .font(.title2)
-                .fontWeight(.semibold)
-
-            Text("Select 1-5 tasks to focus on from the prioritization screen.")
-                .font(.body)
-                .foregroundColor(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 40)
-
-            NavigationLink(destination: PrioritizationView(taskService: getTaskService())) {
-                Text("Select Focus Tasks")
-                    .font(.headline)
-                    .foregroundColor(.white)
-                    .padding()
-                    .background(Color.blue)
-                    .cornerRadius(10)
+    private var focusContent: some View {
+        Group {
+            if viewModel.isEmpty {
+                emptyState
+            } else {
+                focusTasksScrollView
             }
-            .padding(.top, 20)
         }
+    }
+
+    // MARK: - Brain Dump Content
+
+    private var brainDumpContent: some View {
+        BrainDumpView(taskService: getTaskService())
+    }
+
+    // MARK: - Prioritize Content
+
+    private var prioritizeContent: some View {
+        PrioritizationView(taskService: getTaskService())
+    }
+
+    // MARK: - Focus Tasks ScrollView (Vertically Centered)
+
+    private var focusTasksScrollView: some View {
+        GeometryReader { geometry in
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: Theme.Spacing.md) {
+                    // Progress indicator
+                    if !viewModel.focusTasks.isEmpty {
+                        HStack {
+                            Text("\(viewModel.completedCount)/\(viewModel.focusTasks.count) completed")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                            Spacer()
+                        }
+                        .padding(.horizontal, 4)
+                    }
+                    
+                    ForEach(Array(viewModel.focusTasks.enumerated()), id: \.element.id) { index, task in
+                        NavigationLink {
+                            TaskDetailView(task: task, taskService: getTaskService())
+                                .onDisappear {
+                                    Task {
+                                        await viewModel.refreshTasks()
+                                    }
+                                }
+                        } label: {
+                            FocusTaskCard(
+                                task: task,
+                                priorityNumber: index + 1,
+                                onTriageTap: {
+                                    Task {
+                                        await viewModel.toggleTaskState(task)
+                                    }
+                                },
+                                timeTrackingService: timeTrackingService
+                            )
+                        }
+                        .buttonStyle(PlainButtonStyle())
+                        .contextMenu {
+                            Button(role: .destructive) {
+                                Task {
+                                    await viewModel.deleteTask(task)
+                                }
+                            } label: {
+                                Label("Delete", systemImage: "trash")
+                            }
+                        }
+                    }
+                    
+                }
+                .padding(.horizontal, Theme.Spacing.md)
+                .padding(.vertical, Theme.Spacing.lg)
+                .frame(minHeight: geometry.size.height, alignment: .center)
+            }
+        }
+    }
+
+    // MARK: - Empty State
+
+    private var emptyState: some View {
+        VStack(spacing: Theme.Spacing.lg) {
+            Spacer()
+
+            // Title
+            Text("No Focus Tasks")
+                .font(Theme.Typography.title2)
+                .fontWeight(.semibold)
+                .foregroundColor(Theme.Colors.textPrimary)
+
+            // Description
+            Text("Select 1-5 tasks to focus on from the prioritization screen.")
+                .font(Theme.Typography.body)
+                .foregroundColor(Theme.Colors.textSecondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, Theme.Spacing.xxl)
+
+            Spacer()
+        }
+        .frame(maxWidth: .infinity)
     }
 
     // Helper to get task service (workaround for dependency injection)
@@ -216,6 +263,43 @@ struct FocusView: View {
             taskRepository: TaskRepository(),
             authService: AuthService(supabase: SupabaseClientProvider.shared.client)
         )
+    }
+}
+
+// MARK: - Side Menu View
+
+struct MenuView: View {
+    @Environment(\.dismiss) private var dismiss
+    let taskService: TaskServiceProtocol
+    let timeTrackingService: TimeTrackingService
+
+    var body: some View {
+        NavigationView {
+            List {
+                Section {
+                    NavigationLink(destination: StatsView(taskService: taskService, timeTrackingService: timeTrackingService)) {
+                        Label("Statistics", systemImage: "chart.bar.fill")
+                    }
+
+                    NavigationLink(destination: BrainDumpView(taskService: taskService)) {
+                        Label("Brain Dump", systemImage: "brain.head.profile")
+                    }
+
+                    NavigationLink(destination: TaskListView(taskService: taskService)) {
+                        Label("All Tasks", systemImage: "list.bullet")
+                    }
+                }
+            }
+            .navigationTitle("Menu")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("Done") {
+                        dismiss()
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -253,4 +337,5 @@ class MockFocusTaskService: TaskServiceProtocol {
     }
     func deleteTask(_ taskId: UUID) async throws {}
     func updateFocusTasks(_ taskIds: [UUID]) async throws {}
+    func updateTaskPriorities(_ taskIds: [UUID]) async throws {}
 }

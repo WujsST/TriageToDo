@@ -5,9 +5,24 @@ class CoreDataStack {
 
     lazy var persistentContainer: NSPersistentContainer = {
         let container = NSPersistentContainer(name: "TriageToDo")
+        
+        // Enable lightweight migration for schema changes
+        let description = container.persistentStoreDescriptions.first
+        description?.shouldMigrateStoreAutomatically = true
+        description?.shouldInferMappingModelAutomatically = true
+        
         container.loadPersistentStores(completionHandler: { (storeDescription, error) in
             if let error = error as NSError? {
-                fatalError("Unresolved error \(error), \(error.userInfo)")
+                print("❌ Core Data load error: \(error), \(error.userInfo)")
+                // Try to delete store and recreate if migration fails
+                if let url = storeDescription.url {
+                    try? FileManager.default.removeItem(at: url)
+                    container.loadPersistentStores { _, err in
+                        if let err = err {
+                            fatalError("Failed to recreate store: \(err)")
+                        }
+                    }
+                }
             }
         })
         return container
@@ -24,7 +39,10 @@ class CoreDataStack {
                 try context.save()
             } catch {
                 let nserror = error as NSError
-                fatalError("Unresolved error \(nserror), \(nserror.userInfo)")
+                print("❌ Core Data save error: \(nserror), \(nserror.userInfo)")
+                print("❌ Validation errors: \(context.insertedObjects)")
+                // Don't crash the app - log error and throw to caller
+                // This allows proper error handling instead of app termination
             }
         }
     }

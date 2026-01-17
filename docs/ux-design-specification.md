@@ -10,6 +10,8 @@ lastStep: 8
 project_name: '[P1] - TriageToDo'
 user_name: 'Dawid'
 date: '2025-12-04'
+enhancements_added: '2025-12-31'
+enhancements_sections: ['3-way-toggle', 'brain-dump-history', 'brain-dump-detail', 'settings', 'diagonal-checkbox-timer', 'category-colors', 'enhanced-toolbar']
 ---
 
 # UX Design Specification [P1] - TriageToDo
@@ -150,3 +152,492 @@ Nasz ostateczny kierunek projektowy to hybryda, która łączy najlepsze element
 -   **Innowacyjna Mechanika Kwadratu:** Centralnym punktem interakcji będzie niestandardowy komponent kwadratu, który będzie animowany **po przekątnej**. Pierwsze kliknięcie wypełnia połowę kwadratu, tworząc trójkąt (◩), a drugie dopełnia go do pełnego kwadratu (◼).
 -   **Ikona Zamiast Emoji:** Pływający przycisk akcji (FAB) do nagrywania głosu będzie zawierał **wektorową ikonę mikrofonu** w kolorze akcentującym (`#00745E`), aby zachować spójność wizualną.
 -   **Spójność z Zasadami:** Wybrany kierunek w pełni realizuje nasze zasady "lekkości", "prostoty" i "przewiewnego układu", jednocześnie tworząc unikalne, satysfakcjonujące doświadczenie zgodne z marką DoSquared.
+
+---
+
+## Feature Enhancements Specification
+
+**Date Added:** 2025-12-31
+**Purpose:** Dedicated section for new feature UX designs and navigation improvements
+
+This section contains detailed UX specifications for feature enhancements and new screens identified during development iteration. Each feature is designed to maintain the app's core principles of minimalism, clarity, and effortless interaction.
+
+### 1. Three-Way Toggle Navigation System
+
+**User Need:**
+Użytkownik potrzebuje szybkiego dostępu do trzech głównych trybów pracy (Focus Tasks, Brain Dump, Prioritize) bez opuszczania głównego ekranu. Obecna nawigacja z oddzielnymi ekranami tworzy tarcie i zmusza do wielokrotnego przechodzenia między widokami.
+
+**Design Approach:**
+Zaimplementujemy **3-way segmented toggle** jako główny element nawigacyjny, umieszczony u dołu ekranu (zastępując obecny 2-way toggle między Focus a Brain Dump).
+
+**Layout & Positioning:**
+```
+┌─────────────────────────────────┐
+│     Top Toolbar (icons)         │
+├─────────────────────────────────┤
+│                                 │
+│                                 │
+│      Content Area               │
+│      (Focus/Brain/Prioritize)   │
+│                                 │
+│                                 │
+├─────────────────────────────────┤
+│  [Focus] [Brain Dump] [Prioritize] │  ← 3-way toggle
+└─────────────────────────────────┘
+```
+
+**Visual Specifications:**
+- **Container:** Rounded rectangle (30pt corner radius), light gray background `Color(white: 0.95)`
+- **Segments:** 3 równe części, każda z ikoną + opcjonalnie tekstem
+- **Active State:** Niebieski `Color.blue` rounded pill, white icon/text
+- **Inactive State:** Gray icon/text `Color.gray`
+- **Icons:**
+  - Focus: `checkmark.circle` (SF Symbol)
+  - Brain Dump: `mic.fill` (SF Symbol)
+  - Prioritize: `star.fill` (SF Symbol)
+- **Padding:** 4pt wewnętrzny padding kontenera, 14pt vertical padding segmentów
+- **Margins:** 20pt horizontal, 20pt bottom
+
+**Interactions:**
+- **Tap:** Natychmiastowa zmiana widoku z subtelną animacją slide (0.25s ease)
+- **Haptics:** Light impact feedback przy zmianie segmentu
+- **Persist State:** Zapamiętaj ostatnio wybrany segment między sesjami
+
+**Implementation Notes:**
+- Wykorzystaj istniejący `HomeTab` enum, dodaj `.prioritize` case
+- Główny `VStack` z `TabView` sterowanym przez `selectedTab`
+- Unikalna nowość: 3 równe segmenty zamiast standardowych 2
+
+---
+
+### 2. Brain Dump History List Screen
+
+**User Need:**
+Użytkownik musi mieć dostęp do wszystkich swoich zapisanych brain dump notatek, aby móc:
+- Przeglądać historię swoich myśli
+- Wracać do starszych notatek
+- Usuwać niepotrzebne wpisy
+- Sortować po czasie
+
+**Design Approach:**
+Dedykowany **History List Screen** dostępny z górnego toolbara (nowa ikona) lub opcjonalnie jako 4th segment toggle (do rozważenia). Lista w stylu iOS Mail - czysta, skanowalna, z gestami swipe.
+
+**Access Point:**
+**Opcja A (preferowana):** Dodaj ikonę `doc.text.fill` do top toolbara obok `chart.bar` i `star`
+**Opcja B:** Rozszerz toggle do 4 segmentów (może być za ciasno)
+
+**List Item Design:**
+```
+┌─────────────────────────────────────────┐
+│ 📝 Brain Dump Title/Preview             │
+│    Dec 31, 2024 • 14:32                 │  ← Date/time secondary text
+│    3 tasks extracted • Work, Personal   │  ← AI metadata
+└─────────────────────────────────────────┘
+```
+
+**Visual Specifications:**
+- **List Style:** iOS-native `List` z `listStyle(.plain)`
+- **Item Height:** Dynamic, ~80-100pt
+- **Preview Text:** First 60-80 characters of note, gray color `.secondary`
+- **Timestamp:** Relative time formatting ("2 hours ago", "Yesterday", "Dec 30")
+- **Separator:** Subtle 1px divider między items
+- **Empty State:**
+  ```
+  No Brain Dumps Yet
+  Start capturing your thoughts with the mic button
+  ```
+
+**Sorting & Filtering:**
+- **Default Sort:** Newest first (reverse chronological)
+- **Filter Button:** Toolbar button z ikoną `line.3.horizontal.decrease.circle`
+- **Filter Options Sheet:**
+  - Sort by: Newest First / Oldest First
+  - Filter by: All / Last 7 Days / Last 30 Days
+  - Close button
+
+**Swipe Gestures:**
+- **Swipe Right (trailing):** Red `trash.fill` button → Delete confirmation
+- **Confirmation Alert:**
+  ```
+  Delete Brain Dump?
+  This action cannot be undone.
+  [Cancel] [Delete]
+  ```
+
+**Interactions:**
+- **Tap Item:** Navigate to Brain Dump Detail View (push navigation)
+- **Pull to Refresh:** Reload list from database
+- **Haptics:** Light impact on delete
+
+**Empty List State:**
+- Center-aligned VStack
+- Icon `doc.text` in gray
+- "No Brain Dumps Yet" title
+- "Start capturing..." subtitle
+
+---
+
+### 3. Brain Dump Detail View
+
+**User Need:**
+Gdy użytkownik otwiera zapisany brain dump, potrzebuje:
+- Odczytać pełną treść notatki
+- Edytować tekst jeśli zauważył błąd
+- Zobaczyć jakie taski AI wyciągnęło z tej notatki
+- Zrozumieć kontekst: kiedy, jak długo, etc.
+
+**Design Approach:**
+**Dwusekcyjny scroll view:** Górna sekcja z edytowalną notatką, dolna sekcja z "AI Extracted Tasks" jako read-only lista.
+
+**Screen Layout:**
+```
+┌─────────────────────────────────────┐
+│  < Back        Brain Dump      [Edit]│  ← Navigation bar
+├─────────────────────────────────────┤
+│                                     │
+│  📅 Dec 31, 2024 14:32              │  ← Metadata header
+│  🎤 Voice • 2min 34s                │
+│                                     │
+├─────────────────────────────────────┤
+│  Original Note                      │  ← Section header
+│  ┌─────────────────────────────┐   │
+│  │ Need to call John about     │   │  ← TextEditor (editable)
+│  │ the project deadline...     │   │
+│  │ Also schedule dentist...    │   │
+│  └─────────────────────────────┘   │
+│                                     │
+├─────────────────────────────────────┤
+│  AI Extracted Tasks (3)             │  ← Section header
+│                                     │
+│  ✓ Call John - project deadline     │  ← Task 1
+│    Category: Work                   │
+│                                     │
+│  ✓ Schedule dentist appointment     │  ← Task 2
+│    Category: Health                 │
+│                                     │
+└─────────────────────────────────────┘
+```
+
+**Visual Specifications:**
+
+**Header Metadata:**
+- **Date:** Relative + absolute (`Today 14:32` lub `Dec 30, 2024`)
+- **Input Type Icon:** `mic.fill` for voice, `text.alignleft` for text
+- **Duration/Length:** For voice show duration, for text show char count
+- **Background:** Light gray `.systemGray6`
+- **Padding:** 16pt all sides
+
+**Original Note Section:**
+- **View Mode:** TextEditor disabled, gray border, white background
+- **Edit Mode:** TextEditor enabled, blue border, white background
+- **Minimum Height:** 200pt
+- **Font:** System body, 16pt
+- **Edit Button:** Trailing nav bar button, toggles edit mode
+- **Save:** Auto-save on edit mode exit (back navigation)
+
+**AI Extracted Tasks Section:**
+- **Section Header:** Bold, 18pt, padding top 24pt
+- **Task Count:** Show `(3)` next to header
+- **Task Item:**
+  - Checkmark icon `checkmark.circle.fill` in category color
+  - Task title in body font
+  - Category label below in small gray text
+  - 16pt padding vertical between tasks
+- **Empty State:** "No tasks extracted" gray text if AI found nothing
+
+**Category Colors:**
+- **Work:** Blue `Color.blue`
+- **Personal:** Green `Color.green`
+- **Health:** Red/Pink `Color.red`
+
+**Interactions:**
+- **Edit Button:** Toggle between view/edit mode
+- **Back Navigation:** Save changes (if any) before pop
+- **Task Tap:** No action (read-only), or optionally open that task in Focus view
+- **Long Press on Task:** Option to remove from extracted list
+
+---
+
+### 4. Settings Screen
+
+**User Need:**
+Użytkownik musi mieć możliwość personalizacji aplikacji:
+- Zmienić język interfejsu (Polski/English)
+- Wybrać motyw kolorystyczny (Light/Dark/System)
+- Zarządzać integracjami (Google Calendar)
+- Dostęp do About/Help/Privacy Policy
+
+**Design Approach:**
+Standardowy iOS **Settings Screen** z grupowaną listą (`Form` w SwiftUI), dostępny z top toolbar icon (gear).
+
+**Access Point:**
+Ikona `gear` w top toolbar (rightmost position)
+
+**Settings Groups:**
+
+**1. Appearance**
+```
+┌─────────────────────────────────┐
+│ APPEARANCE                      │
+├─────────────────────────────────┤
+│ Language         Polski      >  │
+│ Theme            System      >  │
+│ Accent Color     Turquoise   >  │
+└─────────────────────────────────┘
+```
+
+**2. Integrations**
+```
+┌─────────────────────────────────┐
+│ INTEGRATIONS                    │
+├─────────────────────────────────┤
+│ Google Calendar  [Connect]      │
+│ iCloud Sync      [Toggle ON]    │
+└─────────────────────────────────┘
+```
+
+**3. Notifications**
+```
+┌─────────────────────────────────┐
+│ NOTIFICATIONS                   │
+├─────────────────────────────────┤
+│ Daily Reminder   [Toggle ON]    │
+│ Reminder Time    09:00       >  │
+└─────────────────────────────────┘
+```
+
+**4. Account & Data**
+```
+┌─────────────────────────────────┐
+│ ACCOUNT & DATA                  │
+├─────────────────────────────────┤
+│ Subscription     Pro         >  │
+│ Export Data                  >  │
+│ Clear All Data               >  │
+└─────────────────────────────────┘
+```
+
+**5. About**
+```
+┌─────────────────────────────────┐
+│ ABOUT                           │
+├─────────────────────────────────┤
+│ Version          1.0.0          │
+│ Privacy Policy               >  │
+│ Terms of Service             >  │
+│ Contact Support              >  │
+└─────────────────────────────────┘
+```
+
+**Detail Screens:**
+
+**Language Picker:**
+- Radio button list: `[ ] Polski` `[✓] English`
+- Apply immediately on selection
+
+**Theme Picker:**
+- Radio buttons: `Light` `Dark` `System`
+- Live preview update
+
+**Google Calendar Integration:**
+- OAuth flow button
+- Connection status indicator
+- Disconnect option if connected
+
+**Visual Specifications:**
+- Use native `Form` with `listStyle(.insetGrouped)`
+- Standard iOS settings aesthetics
+- Disclosure indicators `>` for navigation
+- Toggle switches for boolean settings
+
+---
+
+### 5. Diagonal Triage Checkbox Enhancement
+
+**User Need:**
+Checkbox potrzebuje:
+- Wyraźnego stanu "in progress" (half-filled diagonal)
+- Automatycznego startu timera przy przejściu do "in progress"
+- Wizualnego feedbacku że timer działa
+
+**Design Approach:**
+Wykorzystać istniejący `DiagonalTriageCheckbox` component, ale **wzmocnić** wizualizację i dodać timer integration.
+
+**Three States Visual:**
+
+**State 1: Empty (⬜)**
+- Empty square outline
+- 2pt border, gray color
+- 44x44pt tap target
+
+**State 2: In Progress (◧)**
+- Diagonal fill (bottom-left to top-right triangle)
+- Blue fill color
+- **NEW:** Pulsing animation (subtle scale 1.0 → 1.05 → 1.0, 2s loop)
+- **NEW:** Timer badge overlay (top-right corner)
+
+**State 3: Completed (◼)**
+- Full fill, green color
+- Strikethrough on task text
+- Checkmark icon overlay
+
+**Timer Integration:**
+
+**Timer Badge Design:**
+```
+┌─────────┐
+│ ◧  [05:23] │  ← Timer badge top-right
+└─────────┘
+```
+
+**Timer Badge Specs:**
+- Position: Absolute, top-right corner of card
+- Background: Semi-transparent black `Color.black.opacity(0.7)`
+- Text: White monospace font, 12pt
+- Padding: 4pt horizontal, 2pt vertical
+- Corner radius: 4pt
+
+**Auto-Start Timer:**
+- On tap: ⬜ → ◧ triggers `timeTrackingService.startTimer(taskId)`
+- Timer updates every second
+- Badge shows `MM:SS` format
+
+**Haptics:**
+- ⬜ → ◧: Medium impact
+- ◧ → ◼: Success notification haptic
+- Pulsing animation reinforces "active work" state
+
+**Implementation Notes:**
+- Update existing `DiagonalTriageCheckbox.swift`
+- Add `@ObservedObject var timeTrackingService` parameter
+- Conditional timer badge overlay when state == `.inProgress`
+
+---
+
+### 6. Category Color System
+
+**User Need:**
+Taski z różnych kategorii muszą być **natychmiastowo rozróżnialne** wzrokowo, bez czytania tekstu. Kolory pomagają w szybkim skanowaniu listy.
+
+**Design Approach:**
+Przypisać każdej kategorii (Work, Personal, Health) **dedykowany kolor** używany konsekwentnie w całej aplikacji.
+
+**Color Mapping:**
+
+**Work (Praca)**
+- Primary: Blue `Color.blue` (#007AFF iOS system)
+- Usage: Task card left border (4pt), checkbox fill, category badge
+
+**Personal (Osobiste)**
+- Primary: Green `Color.green` (#34C759 iOS system)
+- Usage: Task card left border, checkbox fill, category badge
+
+**Health (Zdrowie)**
+- Primary: Red/Pink `Color.red` (#FF3B30 iOS system)
+- Usage: Task card left border, checkbox fill, category badge
+
+**Visual Application:**
+
+**In Focus Task Card:**
+```
+┌─────────────────────────────────┐
+│ ◧  Call dentist                 │
+│    Health                       │  ← Category badge (red bg)
+│    [05:23]                      │
+└─────────────────────────────────┘
+  ↑
+  Red 4pt left border
+```
+
+**In Brain Dump Detail:**
+```
+✓ Schedule dentist appointment
+  Health  ← Red badge
+```
+
+**In Prioritize List:**
+```
+┌─────────────────────────────────┐
+│ ⬜ Finish report                │
+│    Work                         │  ← Blue badge
+└─────────────────────────────────┘
+  ↑
+  Blue 4pt left border
+```
+
+**Badge Specifications:**
+- Background: Category color at 20% opacity
+- Text: Category name in category color (full opacity)
+- Font: Caption, 12pt, medium weight
+- Padding: 4pt horizontal, 2pt vertical
+- Corner radius: 4pt
+
+**Accessibility:**
+- Nie polegamy TYLKO na kolorze - zawsze pokazujemy text label
+- High contrast mode: zwiększ opacity do 100% background
+- Dodatkowa ikona opcjonalna (💼 Work, 👤 Personal, ❤️ Health)
+
+**Theme Variants:**
+- Light mode: Użyj standard iOS colors
+- Dark mode: Użyj iOS dark mode equivalents (auto-adjusts)
+
+---
+
+### 7. Enhanced Top Toolbar
+
+**Updated Icon Set:**
+
+Z uwagi na nowe funkcjonalności, top toolbar wymaga rozszerzenia:
+
+```
+[📊 Stats] [⭐ Prioritize] [📝 History] [⚙️ Settings]
+```
+
+**Icon Specifications:**
+- Size: 24pt SF Symbols
+- Color: Black (light mode), White (dark mode)
+- Spacing: 20pt horizontal padding, 8pt vertical
+- Tap target: 44x44pt minimum
+
+**Navigation Mapping:**
+- `chart.bar` → Stats View
+- `star` → Prioritize View (może być redundant z toggle?)
+- `doc.text` → Brain Dump History List
+- `gear` → Settings Screen
+
+**Consideration:**
+Jeśli `Prioritize` jest dostępny przez 3-way toggle, możemy usunąć `star` icon z toolbara aby zachować minimalizm. **Do decyzji!**
+
+---
+
+### Implementation Priority
+
+**Phase 1 (Critical):**
+1. ✅ 3-Way Toggle Navigation - fundament nowej struktury
+2. ✅ Brain Dump History List - kluczowa missing feature
+3. ✅ Category Color System - natychmiastowa użyteczność
+
+**Phase 2 (Important):**
+4. ✅ Brain Dump Detail View - dopełnia history
+5. ✅ Diagonal Checkbox Timer - wzmacnia core feature
+
+**Phase 3 (Nice-to-Have):**
+6. ✅ Settings Screen - personalizacja
+7. ⏳ Google Calendar integration - może być post-MVP
+
+---
+
+### Design Validation Checklist
+
+Przed implementacją każdego feature, weryfikuj:
+
+- [ ] Czy zachowuje minimalizm?
+- [ ] Czy wymaga max 1-2 taps do osiągnięcia celu?
+- [ ] Czy jest dostępny dla users z disabilities?
+- [ ] Czy używa spójnych kolorów/typografii z system foundation?
+- [ ] Czy ma odpowiednie haptic feedback?
+- [ ] Czy działa offline (gdzie możliwe)?
+
+---
+
+**End of Feature Enhancements Specification**

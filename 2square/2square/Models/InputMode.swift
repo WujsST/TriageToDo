@@ -8,15 +8,15 @@
 import Foundation
 
 enum InputMode: String, CaseIterable {
-    case text = "Text"
     case voice = "Voice"
+    case text = "Text"
 
     var icon: String {
         switch self {
         case .text:
-            return "text.alignleft"
+            return "keyboard"
         case .voice:
-            return "mic.fill"
+            return "waveform"
         }
     }
 }
