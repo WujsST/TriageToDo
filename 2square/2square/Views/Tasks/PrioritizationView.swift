@@ -135,10 +135,11 @@ struct PrioritizationView: View {
                 }
             }
             .listStyle(.plain)
+            .scrollIndicators(.visible, axes: .vertical)
             .environment(\.editMode, .constant(.active))
             .frame(maxHeight: .infinity)
             .safeAreaInset(edge: .bottom) {
-                Color.clear.frame(height: Theme.Spacing.xxxl + Theme.Spacing.sm)
+                Color.clear.frame(height: CarouselToggleBar.overlayHeight)
             }
         }
         .navigationTitle("Prioritize")
