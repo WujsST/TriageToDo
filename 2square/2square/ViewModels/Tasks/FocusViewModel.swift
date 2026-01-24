@@ -16,8 +16,12 @@ class FocusViewModel: ObservableObject {
     @Published var errorMessage: String?
     @Published var showAlert: Bool = false
     @Published var alertMessage: String = ""
-    @Published var showBatchCompletionModal: Bool = false
+    @Published var showLoadBanner: Bool = false
     @Published var remainingTaskCount: Int = 0
+    @Published var hasBatchLoaded: Bool = false
+    @Published private(set) var batchTotalCount: Int = 0
+    @Published private(set) var batchCompletedCount: Int = 0
+    @Published private(set) var isBatchLocked: Bool = false
 
     // MARK: - Dependencies
 
@@ -25,8 +29,8 @@ class FocusViewModel: ObservableObject {
     
     // MARK: - Private State
     private var currentBatchIds: Set<UUID> = []
-    private var hasShownCompletionModalForCurrentBatch = false
     private let batchSize = 5
+    private var cancellables = Set<AnyCancellable>()
 
     // MARK: - Computed Properties
 
@@ -35,56 +39,77 @@ class FocusViewModel: ObservableObject {
     }
     
     var completedCount: Int {
-        focusTasks.filter { $0.state == .completed }.count
+        batchCompletedCount
     }
     
     var activeCount: Int {
-        focusTasks.filter { $0.state != .completed }.count
+        focusTasks.count
     }
 
     // MARK: - Initialization
 
     init(taskService: TaskServiceProtocol) {
         self.taskService = taskService
+        setupTaskChangeObserver()
     }
 
     // MARK: - Public Methods
 
-    func loadFocusTasks() async {
+    /// Fetches task counts and updates current batch state (does NOT auto-load new batches)
+    func refreshState() async {
         do {
             let allTasks = try await taskService.fetchTasks()
             
             let availableTasks = allTasks
-                .filter { $0.state != .completed && !$0.isQueued }
+                .filter { !$0.isQueued }
                 .sorted { $0.priorityOrder < $1.priorityOrder }
-            
-            if currentBatchIds.isEmpty {
-                let batch = Array(availableTasks.prefix(batchSize))
-                currentBatchIds = Set(batch.map { $0.id })
-                focusTasks = batch
-            } else {
-                let batchTasks = allTasks.filter { currentBatchIds.contains($0.id) }
+            let pendingTasks = availableTasks.filter { $0.state != .completed }
+
+            // Clean up stale IDs from currentBatchIds (tasks that were deleted)
+            let existingTaskIds = Set(availableTasks.map { $0.id })
+            currentBatchIds = currentBatchIds.intersection(existingTaskIds)
+
+            if isBatchLocked && !currentBatchIds.isEmpty {
+                let batchTasks = availableTasks.filter { currentBatchIds.contains($0.id) }
                     .sorted { $0.priorityOrder < $1.priorityOrder }
-                focusTasks = batchTasks
-            }
-            
-            let remainingTasks = availableTasks.filter { !currentBatchIds.contains($0.id) }
-            remainingTaskCount = remainingTasks.count
-            
-            let allCompleted = !focusTasks.isEmpty && focusTasks.allSatisfy { $0.state == .completed }
-            let shouldShowModal = allCompleted && remainingTaskCount > 0
-            
-            if shouldShowModal {
-                if !hasShownCompletionModalForCurrentBatch {
-                    showBatchCompletionModal = true
-                    hasShownCompletionModalForCurrentBatch = true
+                let activeBatchTasks = batchTasks.filter { $0.state != .completed }
+                let completedInBatch = batchTasks.filter { $0.state == .completed }.count
+
+                focusTasks = activeBatchTasks
+                batchTotalCount = batchTasks.count
+                batchCompletedCount = completedInBatch
+                hasBatchLoaded = batchTotalCount > 0
+                showLoadBanner = false
+
+                if activeBatchTasks.isEmpty {
+                    isBatchLocked = false
+                    currentBatchIds.removeAll()
+                    remainingTaskCount = pendingTasks.count
+
+                    if !pendingTasks.isEmpty {
+                        refillBatch(from: pendingTasks)
+                    }
+                    return
                 }
-            } else {
-                showBatchCompletionModal = false
-                if !allCompleted {
-                    hasShownCompletionModalForCurrentBatch = false
-                }
+
+                remainingTaskCount = pendingTasks.filter { !currentBatchIds.contains($0.id) }.count
+                return
             }
+
+            isBatchLocked = false
+            currentBatchIds.removeAll()
+
+            if pendingTasks.isEmpty {
+                focusTasks = []
+                batchTotalCount = 0
+                batchCompletedCount = 0
+                hasBatchLoaded = false
+                remainingTaskCount = 0
+                showLoadBanner = false
+                return
+            }
+
+            refillBatch(from: pendingTasks)
             
         } catch {
             errorMessage = "Failed to load focus tasks: \(error.localizedDescription)"
@@ -92,17 +117,39 @@ class FocusViewModel: ObservableObject {
         }
     }
     
-    func loadNextBatch() async {
-        // Clear current batch and load next 5 tasks
-        currentBatchIds.removeAll()
-        hasShownCompletionModalForCurrentBatch = false
-        showBatchCompletionModal = false
-        remainingTaskCount = 0
-        await loadFocusTasks()
-    }
+    /// Loads a new batch of up to 5 tasks (called when user taps "Load Tasks" button)
+    func loadBatch() async {
+        do {
+            let allTasks = try await taskService.fetchTasks()
+            
+            let availableTasks = allTasks
+                .filter { !$0.isQueued }
+                .sorted { $0.priorityOrder < $1.priorityOrder }
+            let pendingTasks = availableTasks.filter { $0.state != .completed }
 
+            isBatchLocked = false
+            currentBatchIds.removeAll()
+
+            if pendingTasks.isEmpty {
+                focusTasks = []
+                batchTotalCount = 0
+                batchCompletedCount = 0
+                hasBatchLoaded = false
+                remainingTaskCount = 0
+                showLoadBanner = false
+                return
+            }
+
+            refillBatch(from: pendingTasks)
+            
+        } catch {
+            errorMessage = "Failed to load tasks: \(error.localizedDescription)"
+            showAlert = true
+        }
+    }
+    
     func refreshTasks() async {
-        await loadFocusTasks()
+        await refreshState()
     }
 
     func toggleTaskState(_ task: TodoTask) async {
@@ -110,7 +157,6 @@ class FocusViewModel: ObservableObject {
             let newState = task.state.next()
             _ = try await taskService.updateTaskState(task.id, newState: newState)
 
-            // Refresh to update UI - but keep same batch
             await refreshTasks()
         } catch let error as TaskServiceError {
             if case .multipleInProgressTasks(let currentTaskTitle) = error {
@@ -136,5 +182,29 @@ class FocusViewModel: ObservableObject {
             errorMessage = "Failed to delete task: \(error.localizedDescription)"
             showAlert = true
         }
+    }
+
+    private func setupTaskChangeObserver() {
+        NotificationCenter.default.publisher(for: .tasksChanged)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                guard let self else { return }
+                Task {
+                    await self.refreshState()
+                }
+            }
+            .store(in: &cancellables)
+    }
+
+    private func refillBatch(from pendingTasks: [TodoTask]) {
+        let batchSeed = Array(pendingTasks.prefix(batchSize))
+        currentBatchIds = Set(batchSeed.map { $0.id })
+        focusTasks = batchSeed
+        batchTotalCount = batchSeed.count
+        batchCompletedCount = 0
+        hasBatchLoaded = !batchSeed.isEmpty
+        isBatchLocked = batchSeed.count == batchSize
+        remainingTaskCount = pendingTasks.filter { !currentBatchIds.contains($0.id) }.count
+        showLoadBanner = false
     }
 }

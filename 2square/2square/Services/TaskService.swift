@@ -26,6 +26,7 @@ class TaskService: TaskServiceProtocol {
             is_queued: false,
             state: "⬜"
         )
+        notifyTasksChanged()
     }
 
     func createTask(title: String, category: String, isFocus: Bool, priorityOrder: Int) async throws -> UUID {
@@ -41,6 +42,7 @@ class TaskService: TaskServiceProtocol {
             is_queued: false,
             state: "⬜"
         )
+        notifyTasksChanged()
         return taskId
     }
 
@@ -53,6 +55,7 @@ class TaskService: TaskServiceProtocol {
         // Check active task count to determine if task should be queued
         let activeTaskCount = taskRepository.countActiveTasksForUser(userId: currentUser.id.uuidString)
         let shouldQueue = activeTaskCount >= AppConstants.maxActiveTasks
+        let nextPriorityOrder = taskRepository.maxPriorityOrderForUser(userId: currentUser.id.uuidString) + 1
 
         // Create task in repository
         let taskEntity = taskRepository.createTask(
@@ -62,13 +65,15 @@ class TaskService: TaskServiceProtocol {
             category: category.rawValue,
             state: TodoTaskState.notStarted.rawValue,
             isFocus: false,
-            priorityOrder: 0,
+            priorityOrder: nextPriorityOrder,
             isQueued: shouldQueue,
             userId: currentUser.id.uuidString
         )
 
         // Convert to TodoTask model
-        return taskEntityToTask(taskEntity)
+        let task = taskEntityToTask(taskEntity)
+        notifyTasksChanged()
+        return task
     }
 
     func fetchTasks() async throws -> [TodoTask] {
@@ -120,7 +125,9 @@ class TaskService: TaskServiceProtocol {
         try taskRepository.updateTask(taskEntity)
 
         // Return updated task
-        return taskEntityToTask(taskEntity)
+        let updatedTask = taskEntityToTask(taskEntity)
+        notifyTasksChanged()
+        return updatedTask
     }
 
     func updateTaskState(_ taskId: UUID, newState: TodoTaskState) async throws -> TodoTask {
@@ -172,14 +179,16 @@ class TaskService: TaskServiceProtocol {
 
         // Clear completed_at if moving back from completed
         if newState != .completed && taskEntity.completed_at != nil {
-            taskEntity.completed_at = nil
+            taskEntity.completed_at = Date.distantPast
         }
 
         // Save changes
         try taskRepository.updateTask(taskEntity)
 
         // Return updated task
-        return taskEntityToTask(taskEntity)
+        let updatedTask = taskEntityToTask(taskEntity)
+        notifyTasksChanged()
+        return updatedTask
     }
 
     func deleteTask(_ taskId: UUID) async throws {
@@ -200,6 +209,7 @@ class TaskService: TaskServiceProtocol {
 
         // Delete task (cascade delete will handle time entries)
         try taskRepository.deleteTask(taskEntity)
+        notifyTasksChanged()
     }
 
     func fetchQueuedTasks() async throws -> [TodoTask] {
@@ -249,7 +259,9 @@ class TaskService: TaskServiceProtocol {
         try taskRepository.updateTask(taskEntity)
 
         // Return updated task
-        return taskEntityToTask(taskEntity)
+        let updatedTask = taskEntityToTask(taskEntity)
+        notifyTasksChanged()
+        return updatedTask
     }
 
     func updateFocusTasks(_ taskIds: [UUID]) async throws {
@@ -330,6 +342,12 @@ class TaskService: TaskServiceProtocol {
             _ = await MainActor.run {
                 timeTrackingService.stopTimer()
             }
+        }
+    }
+
+    private func notifyTasksChanged() {
+        DispatchQueue.main.async {
+            NotificationCenter.default.post(name: .tasksChanged, object: nil)
         }
     }
 }
