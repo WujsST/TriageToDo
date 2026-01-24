@@ -75,7 +75,7 @@ struct FocusView: View {
     @StateObject private var prioritizationViewModel: PrioritizationViewModel
     @StateObject private var brainDumpViewModel: BrainDumpViewModel
     @StateObject private var monetizationService: MonetizationService
-    @StateObject private var timeTrackingService = TimeTrackingService()
+    @StateObject private var timeTrackingService: TimeTrackingService
     @State private var carouselIndex: Int = HomeTab.loopSeedIndex
     @State private var selectedTab: HomeTab = .focus
     
@@ -90,9 +90,10 @@ struct FocusView: View {
     // Store taskService reference for child views
     private let taskService: TaskServiceProtocol
 
-    init(taskService: TaskServiceProtocol) {
+    init(taskService: TaskServiceProtocol, timeTrackingService: TimeTrackingService) {
         self.taskService = taskService
         _viewModel = StateObject(wrappedValue: FocusViewModel(taskService: taskService))
+        _timeTrackingService = StateObject(wrappedValue: timeTrackingService)
         
         // Initialize child ViewModels once to persist state between tab switches
         let authService = AuthService(supabase: SupabaseClientProvider.shared.client)
@@ -495,7 +496,7 @@ struct MenuView: View {
 
 struct FocusView_Previews: PreviewProvider {
     static var previews: some View {
-        FocusView(taskService: MockFocusTaskService())
+        FocusView(taskService: MockFocusTaskService(), timeTrackingService: TimeTrackingService())
     }
 }
 

@@ -12,14 +12,21 @@ struct ContentView: View {
     @EnvironmentObject var authService: AuthService
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = false
 
+    @StateObject private var timeTrackingService: TimeTrackingService
     private let taskService: TaskServiceProtocol
 
     init() {
+        let timeTrackingService = TimeTrackingService()
+        _timeTrackingService = StateObject(wrappedValue: timeTrackingService)
         // Initialize TaskService with dependencies
         let taskRepository = TaskRepository()
         let supabase = SupabaseClientProvider.shared.client
         let authService = AuthService(supabase: supabase)
-        self.taskService = TaskService(taskRepository: taskRepository, authService: authService)
+        self.taskService = TaskService(
+            taskRepository: taskRepository,
+            authService: authService,
+            timeTrackingService: timeTrackingService
+        )
     }
 
     var body: some View {
@@ -28,7 +35,7 @@ struct ContentView: View {
                 // User is logged in
                 if hasCompletedOnboarding {
                     // Returning user → Main app (Focus View)
-                    FocusView(taskService: taskService)
+                    FocusView(taskService: taskService, timeTrackingService: timeTrackingService)
                         .transition(.opacity)
                 } else {
                     // First-time user → Onboarding

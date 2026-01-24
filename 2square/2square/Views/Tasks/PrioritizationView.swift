@@ -8,23 +8,19 @@
 import SwiftUI
 
 struct PrioritizationView: View {
-    @StateObject private var viewModel: PrioritizationViewModel
-    @StateObject private var monetizationService: MonetizationService
+    @ObservedObject var viewModel: PrioritizationViewModel
+    @ObservedObject var monetizationService: MonetizationService
     @Environment(\.dismiss) private var dismiss
-
-    // Navigation state for menu items
-    @State private var showSettings = false
-    @State private var showNotes = false
-    @State private var showStats = false
+    
+    @State private var selectedTaskForEdit: TodoTask?
+    @State private var showCompletedTasks = false
 
     private let taskService: TaskServiceProtocol
 
-    init(taskService: TaskServiceProtocol, monetizationService: MonetizationService? = nil) {
+    init(viewModel: PrioritizationViewModel, monetizationService: MonetizationService, taskService: TaskServiceProtocol) {
+        self.viewModel = viewModel
+        self.monetizationService = monetizationService
         self.taskService = taskService
-        let authService = AuthService(supabase: SupabaseClientProvider.shared.client)
-        let monetization = monetizationService ?? MonetizationService(authService: authService)
-        _monetizationService = StateObject(wrappedValue: monetization)
-        _viewModel = StateObject(wrappedValue: PrioritizationViewModel(taskService: taskService, monetizationService: monetization))
     }
 
     var body: some View {
@@ -74,22 +70,11 @@ struct PrioritizationView: View {
             .padding(.bottom, Theme.Spacing.sm)
 
             // Reorderable task list
-            if viewModel.allTasks.isEmpty {
-                VStack(spacing: 16) {
-                    Spacer()
-                    Image(systemName: "tray")
-                        .font(.system(size: 48))
-                        .foregroundColor(.gray)
-                    Text("No tasks yet")
-                        .font(.headline)
-                        .foregroundColor(.secondary)
-                    Text("Type above to add your first task")
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
-                    Spacer()
-                }
-            } else {
-                List {
+            List {
+                if viewModel.allTasks.isEmpty {
+                    completedSection
+                    emptyStateSection
+                } else {
                     ForEach(Array(viewModel.allTasks.enumerated()), id: \.element.id) { index, task in
                         VStack(spacing: 0) {
                             HStack {
@@ -128,42 +113,36 @@ struct PrioritizationView: View {
                                 }
                             }
                         }
+                        .contextMenu {
+                            Button {
+                                selectedTaskForEdit = task
+                            } label: {
+                                Label("Edit", systemImage: "pencil")
+                            }
+                            
+                            Button(role: .destructive) {
+                                Task {
+                                    await viewModel.deleteTask(task)
+                                }
+                            } label: {
+                                Label("Delete", systemImage: "trash")
+                            }
+                        }
                     }
                     .onMove(perform: viewModel.moveTask)
+
+                    completedSection
                 }
-                .listStyle(.plain)
-                .environment(\.editMode, .constant(.active))
+            }
+            .listStyle(.plain)
+            .environment(\.editMode, .constant(.active))
+            .frame(maxHeight: .infinity)
+            .safeAreaInset(edge: .bottom) {
+                Color.clear.frame(height: Theme.Spacing.xxxl + Theme.Spacing.sm)
             }
         }
         .navigationTitle("Prioritize")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarLeading) {
-                Menu {
-                    Button {
-                        showSettings = true
-                    } label: {
-                        Label("Settings", systemImage: "gearshape")
-                    }
-
-                    Button {
-                        showNotes = true
-                    } label: {
-                        Label("Notes", systemImage: "doc.text")
-                    }
-
-                    Button {
-                        showStats = true
-                    } label: {
-                        Label("Statistics", systemImage: "chart.bar")
-                    }
-                } label: {
-                    Image(systemName: "line.3.horizontal")
-                        .font(.title2)
-                        .foregroundColor(.black)
-                }
-            }
-        }
         .task {
             await monetizationService.loadUserSubscription()
             await viewModel.loadTasks()
@@ -188,29 +167,81 @@ struct PrioritizationView: View {
             )
             .presentationDetents([.large])
         }
-        .sheet(isPresented: $showSettings) {
+        .sheet(item: $selectedTaskForEdit) { task in
             NavigationView {
-                SettingsView()
+                TaskDetailView(task: task, taskService: taskService)
+            }
+            .onDisappear {
+                Task {
+                    await viewModel.loadTasks()
+                }
             }
         }
-        .sheet(isPresented: $showNotes) {
-            NavigationView {
-                BrainDumpHistoryListView()
+    }
+
+    private var emptyStateSection: some View {
+        Section {
+            VStack(spacing: 16) {
+                Image(systemName: "tray")
+                    .font(.system(size: 48))
+                    .foregroundColor(.gray)
+                Text("No tasks yet")
+                    .font(.headline)
+                    .foregroundColor(.secondary)
+                Text("Type above to add your first task")
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
             }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 20)
+            .listRowSeparator(.hidden)
         }
-        .sheet(isPresented: $showStats) {
-            NavigationView {
-                StatsView(
-                    taskService: taskService,
-                    timeTrackingService: TimeTrackingService()
-                )
+    }
+
+    private var completedSection: some View {
+        Section {
+            DisclosureGroup("Completed (\(viewModel.completedTasks.count))", isExpanded: $showCompletedTasks) {
+                if viewModel.completedTasks.isEmpty {
+                    Text("No completed tasks yet")
+                        .foregroundColor(.secondary)
+                        .font(.subheadline)
+                } else {
+                    ForEach(viewModel.completedTasks) { task in
+                        HStack {
+                            Text(task.title)
+                                .foregroundColor(.secondary)
+                            Spacer()
+                            Text(task.category.icon)
+                        }
+                        .contextMenu {
+                            Button {
+                                selectedTaskForEdit = task
+                            } label: {
+                                Label("Edit", systemImage: "pencil")
+                            }
+                            
+                            Button(role: .destructive) {
+                                Task {
+                                    await viewModel.deleteTask(task)
+                                }
+                            } label: {
+                                Label("Delete", systemImage: "trash")
+                            }
+                        }
+                    }
+                }
             }
         }
     }
 }
 
 #Preview {
+    let authService = AuthService(supabase: SupabaseClientProvider.shared.client)
+    let monetizationService = MonetizationService(authService: authService)
+    let taskService = MockTaskService()
+    let viewModel = PrioritizationViewModel(taskService: taskService, monetizationService: monetizationService)
+    
     NavigationView {
-        PrioritizationView(taskService: MockTaskService())
+        PrioritizationView(viewModel: viewModel, monetizationService: monetizationService, taskService: taskService)
     }
 }
