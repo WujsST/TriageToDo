@@ -47,7 +47,13 @@ struct BrainDumpHistoryListView: View {
     @StateObject private var viewModel = BrainDumpHistoryViewModel()
     @State private var brainDumpToDelete: BrainDump?
     @State private var showDeleteConfirmation = false
+    @State private var selectedBrainDump: BrainDump?
     @Environment(\.dismiss) private var dismiss
+    private let taskService: TaskServiceProtocol
+
+    init(taskService: TaskServiceProtocol) {
+        self.taskService = taskService
+    }
 
     var body: some View {
         Group {
@@ -95,9 +101,12 @@ struct BrainDumpHistoryListView: View {
     private var brainDumpList: some View {
         List {
             ForEach(viewModel.brainDumps) { brainDump in
-                NavigationLink(destination: BrainDumpDetailView(brainDump: brainDump)) {
+                Button {
+                    selectedBrainDump = brainDump
+                } label: {
                     BrainDumpListItem(brainDump: brainDump)
                 }
+                .buttonStyle(.plain)
                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                     Button(role: .destructive) {
                         brainDumpToDelete = brainDump
@@ -109,6 +118,15 @@ struct BrainDumpHistoryListView: View {
             }
         }
         .listStyle(.plain)
+        .navigationDestination(item: $selectedBrainDump) { brainDump in
+            BrainDumpNoteView(
+                brainDump: brainDump,
+                taskService: taskService,
+                onTasksCreated: {
+                    selectedBrainDump = nil
+                }
+            )
+        }
     }
 
     // MARK: - Empty State
@@ -219,6 +237,6 @@ struct BrainDumpListItem: View {
 
 struct BrainDumpHistoryListView_Previews: PreviewProvider {
     static var previews: some View {
-        BrainDumpHistoryListView()
+        BrainDumpHistoryListView(taskService: MockTaskService())
     }
 }

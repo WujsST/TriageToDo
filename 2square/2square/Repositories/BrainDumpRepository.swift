@@ -9,7 +9,15 @@ import Foundation
 import CoreData
 import OSLog
 
-struct BrainDump: Identifiable {
+struct BrainDump: Identifiable, Hashable {
+    static func == (lhs: BrainDump, rhs: BrainDump) -> Bool {
+        lhs.id == rhs.id
+    }
+    
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(id)
+    }
+    
     let id: UUID
     var content: String
     let inputType: BrainDumpInputType
