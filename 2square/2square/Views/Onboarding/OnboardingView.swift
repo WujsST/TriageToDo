@@ -1,9 +1,13 @@
 import SwiftUI
+import UIKit
 
-/// Main onboarding container with multi-page flow including quiz
+/// Main onboarding container with multi-page flow (v3.0 - 8 slides)
 struct OnboardingView: View {
+    @Environment(\.colorScheme) private var colorScheme
     @StateObject private var viewModel: OnboardingViewModel
     @StateObject private var quizViewModel: QuizViewModel
+    @State private var selectedGoals: Set<String> = []
+    @State private var selectedTaskTypes: Set<String> = []
     let onComplete: () -> Void
 
     init(taskService: TaskServiceProtocol, onComplete: @escaping () -> Void) {
@@ -14,33 +18,65 @@ struct OnboardingView: View {
 
     var body: some View {
         ZStack {
+            // Subtle gradient background
+            LinearGradient(
+                colors: [Color(.systemBackground), Color(.secondarySystemBackground)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
+
             if quizViewModel.isCompleted {
-                // Show completion and navigate to main app
                 CompletionScreen(onComplete: {
                     viewModel.completeOnboarding()
                 })
                 .transition(.opacity)
             } else {
                 TabView(selection: $viewModel.currentPage) {
-                    // Page 1: Welcome screen
-                    WelcomeScreen()
+                    // 0: Hero Welcome
+                    OnboardingHeroView()
                         .environmentObject(viewModel)
                         .tag(0)
 
-                    // Page 2: Video explainer
-                    VideoExplainerScreen(viewModel: viewModel)
+                    // 1: Before/After
+                    BeforeAfterView(onNext: viewModel.nextPage)
                         .tag(1)
 
-                    // Page 3: Interactive Triage demo
-                    TriageDemoView(viewModel: viewModel)
+                    // 2: Quiz 1 - Goals
+                    QuizGoalsView(selectedGoals: $selectedGoals, onNext: viewModel.nextPage)
                         .tag(2)
 
-                    // Page 4: Quiz - Create first tasks
-                    OnboardingQuizPage(quizViewModel: quizViewModel)
+                    // 3: Quiz 2 - Task Types
+                    QuizTaskTypesView(selectedTypes: $selectedTaskTypes, onNext: viewModel.nextPage)
                         .tag(3)
+
+                    // 4: Brain Dump Demo
+                    BrainDumpDemoView(onNext: viewModel.nextPage)
+                        .tag(4)
+
+                    // 5: Triage Demo
+                    TriageDemoView(viewModel: viewModel)
+                        .tag(5)
+
+                    // 6: App Structure Overview
+                    AppOverviewView(onNext: viewModel.nextPage)
+                        .tag(6)
+
+                    // 7: Final CTA + Pro Tease (no text inputs)
+                    FinalCTAView(onFinish: {
+                        withAnimation(.interactiveSpring(response: 0.5, dampingFraction: 0.85)) {
+                            quizViewModel.isCompleted = true
+                        }
+                    })
+                    .tag(7)
                 }
                 .tabViewStyle(.page(indexDisplayMode: .always))
                 .indexViewStyle(.page(backgroundDisplayMode: .always))
+                .animation(.interactiveSpring(response: 0.55, dampingFraction: 0.85), value: viewModel.currentPage)
+                .onAppear {
+                    UIPageControl.appearance().currentPageIndicatorTintColor = UIColor(Color(hex: "007AFF"))
+                    UIPageControl.appearance().pageIndicatorTintColor = UIColor(Color.primary.opacity(0.15))
+                }
                 .edgesIgnoringSafeArea(.bottom)
             }
         }
@@ -48,205 +84,668 @@ struct OnboardingView: View {
     }
 }
 
-/// Quiz page integrated into onboarding flow
-private struct OnboardingQuizPage: View {
-    @ObservedObject var quizViewModel: QuizViewModel
-    @State private var currentAnswerText: String = ""
-    @FocusState private var isTextFieldFocused: Bool
+
+
+// MARK: - Slide 1: Hero Welcome
+struct OnboardingHeroView: View {
+    @EnvironmentObject var viewModel: OnboardingViewModel
+
+    var body: some View {
+        VStack(spacing: 24) {
+            Spacer(minLength: 60)
+
+            // App icon / illustration
+            Image(systemName: "checkmark.square.fill")
+                .font(.system(size: 80))
+                .foregroundStyle(Color(hex: "007AFF"))
+                .padding(24)
+                .background(
+                    Circle()
+                        .fill(.ultraThinMaterial)
+                        .background(Circle().fill(Color(.systemBackground).opacity(0.7)))
+                        .shadow(color: .black.opacity(0.08), radius: 20, y: 10)
+                )
+
+            VStack(spacing: 12) {
+                Text("Lead with focus")
+                    .font(.system(size: 32, weight: .bold, design: .rounded))
+                    .multilineTextAlignment(.center)
+                    .foregroundColor(.primary)
+
+                Text("Founder-grade triage for CEOs, freelancers, and independent thinkers. Ship the one move that moves revenue today.")
+                    .font(.system(size: 17))
+                    .foregroundColor(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+            .padding(.horizontal, 32)
+
+            Spacer()
+
+            BlackCTA(title: "Enter the flow", action: viewModel.nextPage)
+                .padding(.horizontal, 24)
+                .padding(.bottom, 40)
+        }
+    }
+}
+
+// MARK: - Slide 2: Before/After
+struct BeforeAfterView: View {
+    let onNext: () -> Void
+
+    var body: some View {
+        VStack(spacing: 24) {
+            Spacer(minLength: 40)
+
+            Text("Chaos vs clarity for independent leaders")
+                .font(.system(size: 28, weight: .bold, design: .rounded))
+                .multilineTextAlignment(.center)
+                .foregroundColor(.primary)
+                .padding(.horizontal, 32)
+
+            VStack(spacing: 16) {
+                // Before card
+                WhiteCard {
+                    HStack(spacing: 12) {
+                        Text("Before")
+                            .font(.headline)
+                            .foregroundColor(.primary)
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundColor(.red)
+                        Spacer()
+                    }
+                    HStack(spacing: 8) {
+                        Image(systemName: "person.fill")
+                            .font(.system(size: 40))
+                            .foregroundColor(.secondary)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("15 tasks \"in progress\"")
+                                .font(.subheadline)
+                                .foregroundColor(.secondary)
+                            Text("No clear ship date")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                        Spacer()
+                    }
+                    .padding(.top, 8)
+                }
+
+                // After card
+                WhiteCard {
+                    HStack(spacing: 12) {
+                        Text("After")
+                            .font(.headline)
+                            .foregroundColor(.primary)
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundColor(Color(hex: "34C759"))
+                        Spacer()
+                    }
+                    HStack(spacing: 8) {
+                        Image(systemName: "person.fill")
+                            .font(.system(size: 40))
+                            .foregroundColor(Color(hex: "007AFF"))
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("1 mission-critical task")
+                                .font(.subheadline)
+                                .foregroundColor(.primary)
+                            Text("Shipped today")
+                                .font(.caption)
+                                .foregroundColor(Color(hex: "34C759"))
+                        }
+                        Spacer()
+                    }
+                    .padding(.top, 8)
+                }
+            }
+            .padding(.horizontal, 24)
+
+            Spacer()
+
+            BlackCTA(title: "Show me how", action: onNext)
+                .padding(.horizontal, 24)
+                .padding(.bottom, 40)
+        }
+
+    }
+}
+// MARK: - Slide 3: Quiz 1 - Goals
+struct QuizGoalsView: View {
+    @Binding var selectedGoals: Set<String>
+    let onNext: () -> Void
+
+    private let options = [
+        "Ship revenue-moving tasks today",
+        "Keep clients updated without chasing",
+        "Billable hours logged automatically",
+        "Capture ideas fast — zero inbox"
+    ]
+
+    var body: some View {
+        VStack(spacing: 24) {
+            Spacer(minLength: 60)
+
+            Text("What matters most right now?")
+                .font(.system(size: 28, weight: .bold, design: .rounded))
+                .multilineTextAlignment(.center)
+                .foregroundColor(.primary)
+                .padding(.horizontal, 32)
+
+            VStack(spacing: 12) {
+                ForEach(options, id: \.self) { option in
+                    PillButton(
+                        title: option,
+                        isSelected: selectedGoals.contains(option)
+                    ) {
+                        if selectedGoals.contains(option) {
+                            selectedGoals.remove(option)
+                        } else {
+                            selectedGoals.insert(option)
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 24)
+
+            Spacer()
+
+            BlackCTA(title: "Next", action: onNext)
+                .padding(.horizontal, 24)
+                .padding(.bottom, 40)
+        }
+    }
+}
+
+// MARK: - Slide 4: Quiz 2 - Task Types
+struct QuizTaskTypesView: View {
+    @Binding var selectedTypes: Set<String>
+    let onNext: () -> Void
+
+    private let options = [
+        "Client deliverables & proposals",
+        "Company-building (hiring, strategy)",
+        "Deep work sessions with timer"
+    ]
+
+    var body: some View {
+        VStack(spacing: 24) {
+            Spacer(minLength: 60)
+
+            Text("What tasks dominate your week?")
+                .font(.system(size: 28, weight: .bold, design: .rounded))
+                .multilineTextAlignment(.center)
+                .foregroundColor(.primary)
+                .padding(.horizontal, 32)
+
+            Text("Helps AI auto-triage your work")
+                .font(.system(size: 15))
+                .foregroundColor(.secondary)
+                .multilineTextAlignment(.center)
+
+            VStack(spacing: 12) {
+                ForEach(options, id: \.self) { option in
+                    PillButton(
+                        title: option,
+                        isSelected: selectedTypes.contains(option)
+                    ) {
+                        if selectedTypes.contains(option) {
+                            selectedTypes.remove(option)
+                        } else {
+                            selectedTypes.insert(option)
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 24)
+
+            Spacer()
+
+            BlackCTA(title: "Next", action: onNext)
+                .padding(.horizontal, 24)
+                .padding(.bottom, 40)
+        }
+    }
+}
+
+// MARK: - Slide 5: Brain Dump Demo
+struct BrainDumpDemoView: View {
+    let onNext: () -> Void
+    @State private var animationPhase = 0
+    @State private var showTasks = false
+
+    var body: some View {
+        VStack(spacing: 24) {
+            Spacer(minLength: 40)
+
+            Text("Dump your brain, we'll triage it")
+                .font(.system(size: 28, weight: .bold, design: .rounded))
+                .multilineTextAlignment(.center)
+                .foregroundColor(.primary)
+                .padding(.horizontal, 32)
+
+            WhiteCard {
+                VStack(spacing: 16) {
+                    // Microphone button
+                    Button(action: startDemo) {
+                        ZStack {
+                            Circle()
+                                .fill(animationPhase > 0 ? Color(hex: "FF3B30") : Color(hex: "007AFF"))
+                                .frame(width: 70, height: 70)
+                                .scaleEffect(animationPhase == 1 ? 1.1 : 1.0)
+                                .animation(.easeInOut(duration: 0.5).repeatForever(autoreverses: true), value: animationPhase)
+
+                            Image(systemName: animationPhase > 0 ? "waveform" : "mic.fill")
+                                .font(.system(size: 28))
+                                .foregroundColor(.white)
+                        }
+                    }
+                    .disabled(animationPhase > 0)
+
+                    if animationPhase >= 2 {
+                        Text("\"Investor update, client follow-up, next sprint scope\"")
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+                            .italic()
+                            .transition(.opacity.combined(with: .move(edge: .bottom)))
+                    }
+
+                    if animationPhase >= 3 {
+                        HStack(spacing: 8) {
+                            ProgressView()
+                                .scaleEffect(0.8)
+                            Text("AI organizing...")
+                                .font(.caption)
+                                .foregroundColor(Color(hex: "007AFF"))
+                        }
+                        .transition(.opacity)
+                    }
+
+                    if showTasks {
+                        VStack(alignment: .leading, spacing: 8) {
+                            DemoTaskItem(title: "Call mom", state: .notStarted)
+                            DemoTaskItem(title: "Finish report", state: .notStarted)
+                            DemoTaskItem(title: "Buy groceries", state: .notStarted)
+                        }
+                        .transition(.opacity.combined(with: .move(edge: .bottom)))
+                    }
+                }
+                .padding(.vertical, 8)
+            }
+            .padding(.horizontal, 24)
+
+            Text(animationPhase == 0 ? "Tap the mic to see it in action" : "")
+                .font(.caption)
+                .foregroundColor(.secondary)
+
+            Spacer()
+
+            BlackCTA(title: "Next", action: onNext)
+                .padding(.horizontal, 24)
+                .padding(.bottom, 40)
+        }
+        .animation(.easeInOut(duration: 0.4), value: animationPhase)
+        .animation(.easeInOut(duration: 0.4), value: showTasks)
+    }
+
+    private func startDemo() {
+        animationPhase = 1
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            animationPhase = 2
+        }
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+            animationPhase = 3
+        }
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) {
+            animationPhase = 4
+            showTasks = true
+        }
+    }
+}
+
+private struct DemoTaskItem: View {
+    let title: String
+    let state: TaskState
+
+    var body: some View {
+        HStack(spacing: 12) {
+            SquareCheckbox(state: state)
+            Text(title)
+                .font(.subheadline)
+                .foregroundColor(.primary)
+            Spacer()
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(Color(.secondarySystemBackground))
+        .cornerRadius(8)
+    }
+}
+
+// MARK: - Slide 7: App Structure Overview
+struct AppOverviewView: View {
+    let onNext: () -> Void
+
+    var body: some View {
+        VStack(spacing: 24) {
+            Spacer(minLength: 60)
+
+            Text("Your system: capture, triage, execute")
+                .font(.system(size: 28, weight: .bold, design: .rounded))
+                .multilineTextAlignment(.center)
+                .foregroundColor(.primary)
+                .padding(.horizontal, 32)
+
+            // App structure visualization
+            HStack(spacing: 24) {
+                AppScreenIcon(icon: "list.bullet", title: "Triage", subtitle: "1-5 active at once")
+                AppScreenIcon(icon: "waveform", title: "Brain dump", subtitle: "AI organizes")
+                AppScreenIcon(icon: "gearshape.fill", title: "Control", subtitle: "Your rules")
+            }
+            .padding(.horizontal, 24)
+
+            Text("Founder-friendly. No overwhelm.")
+                .font(.system(size: 17))
+                .foregroundColor(.secondary)
+                .multilineTextAlignment(.center)
+                .padding(.top, 8)
+
+            Spacer()
+
+            BlackCTA(title: "Ready?", action: onNext)
+                .padding(.horizontal, 24)
+                .padding(.bottom, 40)
+        }
+    }
+}
+
+private struct AppScreenIcon: View {
+    let icon: String
+    let title: String
+    let subtitle: String
+
+    var body: some View {
+        VStack(spacing: 8) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 16)
+                    .fill(Color(.secondarySystemBackground))
+                    .frame(width: 80, height: 80)
+                    .shadow(color: .black.opacity(0.05), radius: 8, y: 4)
+
+                Image(systemName: icon)
+                    .font(.system(size: 28))
+                    .foregroundColor(Color(hex: "007AFF"))
+            }
+
+            Text(title)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundColor(.primary)
+
+            Text(subtitle)
+                .font(.system(size: 11))
+                .foregroundColor(.secondary)
+        }
+    }
+}
+
+// MARK: - Helpers
+
+/// Black CTA button (new design system)
+struct BlackCTA: View {
+    let title: String
+    var enabled: Bool = true
+    let action: () -> Void
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        Button(action: { if enabled { action() } }) {
+            Text(title)
+                .font(.system(size: 17, weight: .semibold))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 16)
+                .foregroundColor(.white)
+                .background(
+                    RoundedRectangle(cornerRadius: 14)
+                        .fill(Color(hex: "007AFF").opacity(enabled ? 1.0 : 0.5))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 14)
+                                .fill(accentGradient)
+                                .opacity(enabled ? 1 : 0)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 14)
+                                .fill(.ultraThinMaterial)
+                                .opacity(0.35)
+                        )
+                )
+                .shadow(color: Color(hex: "007AFF").opacity(colorScheme == .dark ? 0.35 : 0.18), radius: 16, y: 8)
+        }
+        .disabled(!enabled)
+    }
+
+    private var accentGradient: LinearGradient {
+        LinearGradient(
+            colors: [Color(hex: "0A84FF"), Color(hex: "007AFF")],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
+}
+
+/// Legacy gradient CTA (kept for compatibility)
+struct PrimaryCTA: View {
+    let title: String
+    var enabled: Bool = true
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: { if enabled { action() } }) {
+            Text(title)
+                .font(.headline.weight(.semibold))
+                .frame(maxWidth: .infinity)
+                .padding()
+                .background(enabled ? Color(hex: "007AFF") : Color.gray.opacity(0.3))
+                .foregroundStyle(.white)
+                .cornerRadius(14)
+        }
+        .disabled(!enabled)
+    }
+}
+
+/// White card container
+struct WhiteCard<Content: View>: View {
+    let content: Content
+
+    init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            content
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.ultraThinMaterial)
+        .background(Color(.secondarySystemBackground).opacity(0.75))
+        .cornerRadius(16)
+        .shadow(color: .black.opacity(0.05), radius: 10, y: 4)
+    }
+}
+
+/// Pill button for quiz options
+struct PillButton: View {
+    let title: String
+    let isSelected: Bool
+    let action: () -> Void
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 16))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 16)
+                .foregroundColor(isSelected ? .white : Color.primary)
+                .background(
+                    RoundedRectangle(cornerRadius: 25)
+                        .fill(Color(.secondarySystemBackground))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 25)
+                                .fill(accentGradient)
+                                .opacity(isSelected ? 1 : 0)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 25)
+                                .stroke(isSelected ? Color.clear : Color.gray.opacity(colorScheme == .dark ? 0.4 : 0.25), lineWidth: 1)
+                        )
+                )
+                .cornerRadius(25)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var accentGradient: LinearGradient {
+        LinearGradient(
+            colors: [Color(hex: "0A84FF"), Color(hex: "007AFF")],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
+}
+
+/// Square checkbox matching app design
+struct SquareCheckbox: View {
+    let state: TaskState
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         ZStack {
-            if let question = quizViewModel.currentQuestion {
-                VStack(spacing: 24) {
-                    // Progress indicator
-                    ProgressView(value: quizViewModel.progress)
-                        .tint(question.category.color)
-                        .padding(.horizontal)
+            RoundedRectangle(cornerRadius: 4)
+                .stroke(borderColor, lineWidth: 1.5)
+                .frame(width: 22, height: 22)
+                .background(
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(checkboxFill)
+                )
 
-                    // Question counter
-                    Text("\(quizViewModel.currentQuestionIndex + 1) of \(quizViewModel.questions.count)")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-
-                    Spacer()
-
-                    // Category badge
-                    HStack(spacing: 8) {
-                        Text(question.category.icon)
-                            .font(.title)
-                        Text(question.category.rawValue)
-                            .font(.headline)
-                            .foregroundColor(question.category.color)
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
-                    .background(
-                        Capsule()
-                            .fill(question.category.color.opacity(0.15))
-                    )
-
-                    // Question text
-                    Text(question.questionText)
-                        .font(.title2)
-                        .fontWeight(.semibold)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 32)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    // Text input
-                    VStack(alignment: .leading, spacing: 8) {
-                        TextField("", text: $currentAnswerText, axis: .vertical)
-                            .textFieldStyle(.plain)
-                            .padding()
-                            .background(
-                                RoundedRectangle(cornerRadius: 12)
-                                    .fill(Color(.systemGray6))
-                            )
-                            .lineLimit(1...3)
-                            .focused($isTextFieldFocused)
-                            .submitLabel(.done)
-                            .onChange(of: currentAnswerText) { newValue in
-                                quizViewModel.updateCurrentAnswer(newValue)
-                            }
-                            .overlay(
-                                Group {
-                                    if currentAnswerText.isEmpty {
-                                        HStack {
-                                            Text(question.placeholder)
-                                                .foregroundColor(.secondary)
-                                                .padding(.leading, 16)
-                                            Spacer()
-                                        }
-                                        .allowsHitTesting(false)
-                                    }
-                                }
-                            )
-
-                        // Character count
-                        HStack {
-                            Spacer()
-                            Text("\(currentAnswerText.count)/200")
-                                .font(.caption2)
-                                .foregroundColor(currentAnswerText.count > 200 ? .red : .secondary)
-                        }
-                    }
-                    .padding(.horizontal, 32)
-
-                    Spacer()
-
-                    // Navigation buttons
-                    VStack(spacing: 16) {
-                        // Primary button (Next/Finish)
-                        Button(action: handlePrimaryAction) {
-                            HStack {
-                                if quizViewModel.isLoading {
-                                    ProgressView()
-                                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                                } else {
-                                    Text(quizViewModel.isLastQuestion ? "Finish" : "Next")
-                                        .fontWeight(.semibold)
-                                    Image(systemName: quizViewModel.isLastQuestion ? "checkmark" : "arrow.right")
-                                }
-                            }
-                            .frame(maxWidth: .infinity)
-                            .padding()
-                            .background(
-                                RoundedRectangle(cornerRadius: 12)
-                                    .fill(canProceed() ? question.category.color : Color.gray)
-                            )
-                            .foregroundColor(.white)
-                        }
-                        .disabled(!canProceed() || quizViewModel.isLoading)
-
-                        // Secondary actions
-                        HStack(spacing: 24) {
-                            // Back button
-                            if !quizViewModel.isFirstQuestion {
-                                Button(action: handleBack) {
-                                    HStack(spacing: 4) {
-                                        Image(systemName: "arrow.left")
-                                        Text("Back")
-                                    }
-                                    .foregroundColor(.secondary)
-                                }
-                            }
-
-                            Spacer()
-
-                            // Skip button
-                            Button(action: handleSkip) {
-                                Text("Skip")
-                                    .foregroundColor(.secondary)
-                            }
-                        }
-                        .font(.subheadline)
-                    }
-                    .padding(.horizontal, 32)
-                    .padding(.bottom, 32)
-                }
-                .onAppear {
-                    currentAnswerText = quizViewModel.currentAnswer
-                    isTextFieldFocused = true
-                    if quizViewModel.currentQuestionIndex == 0 {
-                        quizViewModel.trackQuizStarted()
-                    }
-                }
-                .onChange(of: quizViewModel.currentQuestionIndex) { _ in
-                    currentAnswerText = quizViewModel.currentAnswer
-                    isTextFieldFocused = true
-                }
-            }
-
-            // Error message overlay
-            if let errorMessage = quizViewModel.errorMessage {
-                VStack {
-                    Spacer()
-                    Text(errorMessage)
-                        .padding()
-                        .background(Color.red.opacity(0.9))
-                        .foregroundColor(.white)
-                        .cornerRadius(12)
-                        .padding()
-                }
-                .transition(.move(edge: .bottom))
+            if state == .completed {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundColor(Color(hex: "34C759"))
             }
         }
     }
 
-    // MARK: - Helper Methods
-    private func canProceed() -> Bool {
-        let trimmed = currentAnswerText.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty || (trimmed.count >= 3 && trimmed.count <= 200)
-    }
-
-    private func handlePrimaryAction() {
-        if quizViewModel.isLastQuestion {
-            // Finish quiz
-            Task {
-                do {
-                    try await quizViewModel.submitQuiz()
-                } catch {
-                    print("Quiz submission error: \(error)")
-                }
-            }
-        } else {
-            // Move to next question
-            if !currentAnswerText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                quizViewModel.trackQuestionAnswered(questionId: quizViewModel.currentQuestion!.id)
-            }
-            quizViewModel.nextQuestion()
+    private var checkboxFill: Color {
+        switch state {
+        case .notStarted:
+            return Color(.systemBackground).opacity(colorScheme == .dark ? 0.2 : 0.8)
+        case .inProgress:
+            return Color(hex: "007AFF").opacity(0.18)
+        case .completed:
+            return Color(.systemBackground)
         }
     }
 
-    private func handleBack() {
-        quizViewModel.previousQuestion()
+    private var borderColor: Color {
+        switch state {
+        case .notStarted:
+            return Color.gray.opacity(colorScheme == .dark ? 0.5 : 0.35)
+        case .inProgress:
+            return Color(hex: "007AFF").opacity(0.7)
+        case .completed:
+            return Color(hex: "34C759").opacity(0.8)
+        }
+    }
+}
+
+// MARK: - Final CTA (no text inputs)
+private struct FinalCTAView: View {
+    let onFinish: () -> Void
+
+    var body: some View {
+        VStack(spacing: 24) {
+            Spacer(minLength: 60)
+
+            Text("Ready to run the Triage way?")
+                .font(.system(size: 28, weight: .bold, design: .rounded))
+                .multilineTextAlignment(.center)
+                .foregroundColor(.primary)
+                .padding(.horizontal, 32)
+
+            VStack(spacing: 12) {
+                featureRow(icon: "bolt.fill", title: "Stay ruthless", subtitle: "Only 1-5 active tasks at once")
+                featureRow(icon: "clock.badge.checkmark", title: "Billable-ready", subtitle: "Time auto-tracked for clients")
+                featureRow(icon: "bubble.left.and.bubble.right.fill", title: "Client updates", subtitle: "One tap status for stakeholders")
+            }
+            .padding(.horizontal, 24)
+
+            ProTeaseBanner()
+                .padding(.horizontal, 24)
+
+            Spacer()
+
+            BlackCTA(title: "I'm in", action: onFinish)
+                .padding(.horizontal, 24)
+                .padding(.bottom, 40)
+        }
     }
 
-    private func handleSkip() {
-        if let questionId = quizViewModel.currentQuestion?.id {
-            quizViewModel.trackQuestionSkipped(questionId: questionId)
+    private func featureRow(icon: String, title: String, subtitle: String) -> some View {
+        HStack(spacing: 12) {
+            ZStack {
+                Circle()
+                    .fill(Color(hex: "007AFF").opacity(0.12))
+                    .frame(width: 40, height: 40)
+                Image(systemName: icon)
+                    .foregroundColor(Color(hex: "007AFF"))
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(.primary)
+                Text(subtitle)
+                    .font(.system(size: 13))
+                    .foregroundColor(.secondary)
+            }
+            Spacer()
         }
-        quizViewModel.skipCurrentQuestion()
+        .padding(14)
+        .background(Color(.secondarySystemBackground))
+        .cornerRadius(14)
+    }
+}
+
+// MARK: - Pro Tease Banner
+private struct ProTeaseBanner: View {
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "star.fill")
+                .foregroundColor(Color(hex: "FFD700"))
+                .font(.system(size: 16))
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Unlock Pro")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(.primary)
+                Text("Unlimited lists & custom themes")
+                    .font(.system(size: 12))
+                    .foregroundColor(.secondary)
+            }
+
+            Spacer()
+
+            Text("Learn more")
+                .font(.system(size: 12, weight: .medium))
+                .foregroundColor(Color(hex: "007AFF"))
+        }
+        .padding(12)
+        .background(.ultraThinMaterial)
+        .background(Color(hex: "FFF8E1").opacity(0.9))
+        .cornerRadius(12)
     }
 }
 

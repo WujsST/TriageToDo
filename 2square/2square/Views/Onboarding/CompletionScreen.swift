@@ -1,46 +1,44 @@
 import SwiftUI
 
-/// Final onboarding screen with completion button
+/// Final onboarding screen with completion button - v2.0
 struct CompletionScreen: View {
     let onComplete: () -> Void
 
     var body: some View {
-        VStack(spacing: 30) {
+        VStack(spacing: 28) {
             Spacer()
 
             // Success icon
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 80))
-                .foregroundStyle(.green.gradient)
+            ZStack {
+                Circle()
+                    .fill(Color(hex: "34C759").opacity(0.1))
+                    .frame(width: 120, height: 120)
 
-            // Completion message
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 70))
+                    .foregroundColor(Color(hex: "34C759"))
+            }
+
             Text("You're Ready!")
-                .font(.largeTitle)
-                .fontWeight(.bold)
+                .font(.system(size: 32, weight: .bold, design: .rounded))
+                .foregroundColor(.primary)
 
             Text("You now understand the Triage system.\nLet's start being productive.")
-                .font(.title3)
+                .font(.system(size: 17))
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)
-                .padding(.horizontal)
+                .padding(.horizontal, 32)
 
             Spacer()
 
-            // Get Started button
-            Button(action: onComplete) {
-                Text("Get Started")
-                    .font(.headline)
-                    .foregroundColor(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(Color.blue)
-                    .cornerRadius(10)
-            }
-            .padding(.horizontal)
-            .padding(.bottom, 20)
+            BlackCTA(title: "Let's Go!", action: onComplete)
+                .padding(.horizontal, 24)
+                .padding(.bottom, 40)
         }
     }
 }
+
+
 
 // MARK: - Preview
 #Preview {

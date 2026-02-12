@@ -37,7 +37,7 @@ class OnboardingViewModel: ObservableObject {
 
     // MARK: - Navigation Methods
     func nextPage() {
-        withAnimation {
+        withAnimation(.interactiveSpring(response: 0.6, dampingFraction: 0.85, blendDuration: 0.12)) {
             currentPage += 1
         }
     }

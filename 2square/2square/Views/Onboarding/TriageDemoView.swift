@@ -43,7 +43,7 @@ struct DemoTask: Identifiable {
     var state: TaskState
 }
 
-/// Task 4: Create Interactive Triage Demo (AC: #3, #4)
+/// Task 4: Create Interactive Triage Demo (AC: #3, #4) - Updated v2.0
 struct TriageDemoView: View {
     @ObservedObject var viewModel: OnboardingViewModel
 
@@ -58,22 +58,23 @@ struct TriageDemoView: View {
     @State private var activeTooltip: String? = nil
 
     var body: some View {
-        VStack(spacing: 20) {
-            Text("Try the Triage System")
-                .font(.largeTitle)
-                .fontWeight(.bold)
-                .padding(.top, 40)
+        VStack(spacing: 24) {
+            Spacer(minLength: 40)
 
-            Text("Try tapping the checkboxes to see how Triage works")
-                .font(.subheadline)
+            Text("Tap to see the magic")
+                .font(.system(size: 28, weight: .bold, design: .rounded))
+                .foregroundColor(.primary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 32)
+
+            Text("Only ONE task can be in progress")
+                .font(.system(size: 17))
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal)
 
-            Spacer()
-
-            // Demo task list
-            VStack(spacing: 16) {
+            // White card with tasks
+            VStack(spacing: 12) {
                 ForEach($demoTasks) { $task in
                     DemoTaskRow(
                         task: $task,
@@ -91,24 +92,19 @@ struct TriageDemoView: View {
                     )
                 }
             }
-            .padding(.horizontal)
+            .padding(20)
+            .frame(maxWidth: .infinity)
+            .background(.ultraThinMaterial)
+            .background(Color(.secondarySystemBackground).opacity(0.75))
+            .cornerRadius(16)
+            .shadow(color: .black.opacity(0.05), radius: 10, y: 4)
+            .padding(.horizontal, 24)
 
             Spacer()
 
-            // Next button
-            Button(action: {
-                viewModel.nextPage()
-            }) {
-                Text("Next")
-                    .font(.headline)
-                    .foregroundColor(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(Color.blue)
-                    .cornerRadius(10)
-            }
-            .padding(.horizontal)
-            .padding(.bottom, 20)
+            BlackCTA(title: "Got it", action: viewModel.nextPage)
+                .padding(.horizontal, 24)
+                .padding(.bottom, 40)
         }
     }
 
@@ -150,47 +146,62 @@ struct TriageDemoView: View {
     }
 }
 
-/// Demo task row with Triage checkbox
+/// Demo task row with square checkbox
 struct DemoTaskRow: View {
     @Binding var task: DemoTask
     let onTap: () -> Void
     @Binding var showTooltip: Bool
 
     var body: some View {
-        HStack(spacing: 15) {
-            // Triage checkbox
+        HStack(spacing: 12) {
+            // Square checkbox
             Button(action: onTap) {
-                ZStack {
-                    Image(systemName: task.state.iconName)
-                        .font(.title2)
-                        .foregroundColor(task.state == .completed ? .green : .blue)
-                        .frame(width: 40, height: 40)
-
-                    // Tooltip overlay
-                    if showTooltip {
-                        VStack {
-                            Spacer()
-                            TooltipView(text: task.state.tooltipText, isShowing: $showTooltip)
-                                .offset(y: -50)
-                        }
-                    }
-                }
+                SquareCheckbox(state: task.state)
+                    .frame(width: 40, height: 40)
             }
             .buttonStyle(.plain)
 
             // Task title
             Text(task.title)
-                .font(.body)
-                .strikethrough(task.state == .completed, color: .secondary)
-                .foregroundColor(task.state == .completed ? .secondary : .primary)
+                .font(.subheadline)
+                .strikethrough(task.state == .completed, color: Color.secondary)
+                .foregroundColor(task.state == .completed ? Color.secondary : .primary)
 
             Spacer()
+
+            // State label
+            Text(stateLabel)
+                .font(.caption)
+                .foregroundColor(stateLabelColor)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(stateLabelColor.opacity(0.1))
+                .cornerRadius(4)
         }
-        .padding()
-        .background(Color.gray.opacity(0.1))
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(Color(.secondarySystemBackground))
         .cornerRadius(10)
     }
+
+    private var stateLabel: String {
+        switch task.state {
+        case .notStarted: return "Not Started"
+        case .inProgress: return "In Progress"
+        case .completed: return "Done"
+        }
+    }
+
+    private var stateLabelColor: Color {
+        switch task.state {
+        case .notStarted: return Color.secondary
+        case .inProgress: return Color(hex: "007AFF")
+        case .completed: return Color(hex: "34C759")
+        }
+    }
 }
+
+
 
 /// Haptic feedback helper
 struct HapticFeedback {
