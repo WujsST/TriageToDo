@@ -151,6 +151,7 @@ struct DemoTaskRow: View {
     @Binding var task: DemoTask
     let onTap: () -> Void
     @Binding var showTooltip: Bool
+    @State private var isPressed: Bool = false
 
     var body: some View {
         HStack(spacing: 12) {
@@ -182,6 +183,13 @@ struct DemoTaskRow: View {
         .padding(.vertical, 10)
         .background(Color(.secondarySystemBackground))
         .cornerRadius(10)
+        .scaleEffect(isPressed ? 0.98 : 1.0)
+        .animation(.spring(response: 0.3, dampingFraction: 0.75), value: isPressed)
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { _ in isPressed = true }
+                .onEnded { _ in isPressed = false }
+        )
     }
 
     private var stateLabel: String {

@@ -497,6 +497,7 @@ struct BlackCTA: View {
     var enabled: Bool = true
     let action: () -> Void
     @Environment(\.colorScheme) private var colorScheme
+    @State private var isPressed: Bool = false
 
     var body: some View {
         Button(action: { if enabled { action() } }) {
@@ -505,22 +506,16 @@ struct BlackCTA: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 16)
                 .foregroundColor(.white)
-                .background(
-                    RoundedRectangle(cornerRadius: 14)
-                        .fill(Color(hex: "007AFF").opacity(enabled ? 1.0 : 0.5))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 14)
-                                .fill(accentGradient)
-                                .opacity(enabled ? 1 : 0)
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 14)
-                                .fill(.ultraThinMaterial)
-                                .opacity(0.35)
-                        )
-                )
+                .background(glassBackground)
                 .shadow(color: Color(hex: "007AFF").opacity(colorScheme == .dark ? 0.35 : 0.18), radius: 16, y: 8)
+                .scaleEffect(isPressed ? 0.97 : 1.0)
+                .animation(.spring(response: 0.35, dampingFraction: 0.75), value: isPressed)
         }
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { _ in isPressed = true }
+                .onEnded { _ in isPressed = false }
+        )
         .disabled(!enabled)
     }
 
@@ -530,6 +525,25 @@ struct BlackCTA: View {
             startPoint: .topLeading,
             endPoint: .bottomTrailing
         )
+    }
+
+    private var glassBackground: some View {
+        RoundedRectangle(cornerRadius: 14)
+            .fill(Color(hex: "007AFF").opacity(enabled ? 0.92 : 0.45))
+            .overlay(
+                RoundedRectangle(cornerRadius: 14)
+                    .fill(accentGradient)
+                    .opacity(enabled ? 0.9 : 0)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 14)
+                    .fill(.ultraThinMaterial)
+                    .opacity(0.45)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 14)
+                    .stroke(Color.white.opacity(colorScheme == .dark ? 0.25 : 0.4), lineWidth: 0.8)
+            )
     }
 }
 
@@ -580,6 +594,7 @@ struct PillButton: View {
     let isSelected: Bool
     let action: () -> Void
     @Environment(\.colorScheme) private var colorScheme
+    @State private var isPressed: Bool = false
 
     var body: some View {
         Button(action: action) {
@@ -602,7 +617,14 @@ struct PillButton: View {
                         )
                 )
                 .cornerRadius(25)
+                .scaleEffect(isPressed ? 0.98 : 1.0)
+                .animation(.spring(response: 0.3, dampingFraction: 0.75), value: isPressed)
         }
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { _ in isPressed = true }
+                .onEnded { _ in isPressed = false }
+        )
         .buttonStyle(.plain)
     }
 
