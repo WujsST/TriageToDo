@@ -35,6 +35,9 @@ class BrainDumpDetailViewModel: ObservableObject {
     private func checkNetworkAndAnalyze() async {
         isOnline = NetworkMonitor.shared.isConnected
         
+        // Don't auto-analyze if user is editing
+        guard !isEditing else { return }
+        
         // Auto-analyze if online and not yet processed
         if brainDump.needsAIProcessing {
             await analyzeWithAI()
@@ -42,11 +45,17 @@ class BrainDumpDetailViewModel: ObservableObject {
     }
 
     func analyzeWithAI() async {
+        // Don't analyze while editing
+        guard !isEditing else { return }
+        
         isAnalyzing = true
         defer { isAnalyzing = false }
 
         do {
             let result = try await aiService.processNote(content: brainDump.content)
+            
+            // Don't update if user started editing during analysis
+            guard !isEditing else { return }
             
             // Save to database
             let updated = try await repository.updateAIResults(

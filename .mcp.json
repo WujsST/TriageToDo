@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "framer": {
+      "type": "sse",
+      "url": "https://mcp.unframer.co/sse?id=f9c6a5cd3c49a38e3fdcd2e4de6bf4417050766b4a3442b5887575669c9d0edc&secret=azdNgMjoyvGB5jOlldamKzzPFYMik5oZx"
+    },
+    "supabase": {
+      "type": "http",
+      "url": "https://mcp.supabase.com/mcp?project_ref=gqmvrdaiknoqiwytidnn"
+    }
+  }
+}

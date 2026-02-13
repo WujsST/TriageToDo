@@ -31,6 +31,7 @@ Carthage/Build/
 
 # Credentials - DO NOT COMMIT
 2square/2square/Config.swift
+2square/2square/Secrets.xcconfig
 
 # Environment files
 .env

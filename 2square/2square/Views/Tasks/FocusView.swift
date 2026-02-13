@@ -21,7 +21,7 @@ enum HomeTab: Int, CaseIterable, Identifiable {
         case .brainDump:
             return "mic.fill"
         case .prioritize:
-            return "star.fill"
+            return "star"
         }
     }
 
@@ -107,7 +107,7 @@ struct FocusView: View {
         NavigationView {
             ZStack(alignment: .bottom) {
                 tabbedContent
-                    .background(Color.white.ignoresSafeArea())
+                    .background(Theme.Colors.background.ignoresSafeArea())
 
                 CarouselToggleBar(
                     tabs: orderedTabs,
@@ -115,7 +115,7 @@ struct FocusView: View {
                     onTabSelected: handleTabSelection
                 )
                 .padding(.horizontal, 20)
-                .padding(.bottom, 20)
+                .padding(.bottom, CarouselToggleBar.bottomPadding)
             }
             .navigationBarHidden(selectedTab == .focus)
             .toolbar {
@@ -142,7 +142,7 @@ struct FocusView: View {
                         } label: {
                             Image(systemName: "line.3.horizontal")
                                 .font(.title2)
-                                .foregroundColor(.black)
+                                .foregroundColor(Theme.Colors.textPrimary)
                         }
                     }
                 }
@@ -153,7 +153,7 @@ struct FocusView: View {
                 }
             }
             .sheet(isPresented: $showNotes) {
-                NavigationView {
+                NavigationStack {
                     BrainDumpHistoryListView(taskService: getTaskService())
                 }
             }

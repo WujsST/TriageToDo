@@ -9,64 +9,64 @@ struct VideoExplainerScreen: View {
     @State private var hasVideoError = false
 
     var body: some View {
-        VStack(spacing: 20) {
-            Spacer()
+        VStack(spacing: 24) {
+            Spacer(minLength: 20)
 
             Text("Why Triage > Checkbox")
-                .font(.largeTitle)
-                .fontWeight(.bold)
+                .font(.system(.largeTitle, design: .rounded).bold())
                 .multilineTextAlignment(.center)
+                .foregroundStyle(.white)
                 .padding(.horizontal)
 
-            // Video player or fallback content
-            if hasVideoError {
-                // Fallback: Static explanation if video fails
-                FallbackExplanation()
-            } else if let player = player {
-                // AVKit VideoPlayer
-                VideoPlayer(player: player)
-                    .frame(height: 300)
-                    .cornerRadius(16)
-                    .padding(.horizontal)
-                    .onAppear {
-                        setupVideoPlayer()
-                    }
-                    .onDisappear {
-                        player.pause()
-                    }
-            } else {
-                // Placeholder video - shows static content for MVP
-                PlaceholderVideoView()
+            Group {
+                if hasVideoError {
+                    FallbackExplanation()
+                } else if let player = player {
+                    VideoPlayer(player: player)
+                        .frame(height: 300)
+                        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .shadow(color: .black.opacity(0.15), radius: 14, y: 8)
+                        .padding(.horizontal)
+                        .onAppear { setupVideoPlayer() }
+                        .onDisappear { player.pause() }
+                } else {
+                    PlaceholderVideoView()
+                }
             }
 
             if !hasVideoError {
-                // Replay button
-                Button(action: {
+                Button {
                     player?.seek(to: .zero)
                     player?.play()
-                }) {
+                } label: {
                     Label("Replay", systemImage: "arrow.clockwise")
-                        .font(.headline)
+                        .font(.headline.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 10)
+                        .background(.ultraThinMaterial)
+                        .clipShape(Capsule())
                 }
-                .padding(.top, 10)
             }
 
             Spacer()
 
-            // Next button (enabled after 5 seconds or video completion)
             Button(action: {
                 viewModel.nextPage()
             }) {
                 Text("Next")
-                    .font(.headline)
-                    .foregroundColor(.white)
+                    .font(.headline.weight(.semibold))
                     .frame(maxWidth: .infinity)
                     .padding()
-                    .background(Color.blue)
-                    .cornerRadius(10)
+                    .background(
+                        LinearGradient(colors: [.blue, .indigo], startPoint: .topLeading, endPoint: .bottomTrailing)
+                    )
+                    .foregroundStyle(.white)
+                    .cornerRadius(14)
+                    .shadow(color: .blue.opacity(0.25), radius: 12, y: 6)
             }
             .padding(.horizontal)
-            .padding(.bottom, 20)
+            .padding(.bottom, 24)
         }
     }
 
@@ -103,27 +103,29 @@ struct PlaceholderVideoView: View {
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 16)
-                .fill(Color.gray.opacity(0.2))
+                .fill(.ultraThinMaterial)
                 .frame(height: 300)
 
             VStack(spacing: 20) {
                 Image(systemName: "play.circle.fill")
                     .font(.system(size: 60))
-                    .foregroundColor(.blue)
+                    .foregroundColor(.white)
 
                 VStack(spacing: 10) {
                     Text("Why Triage > Checkbox")
                         .font(.headline)
+                        .foregroundStyle(.white)
 
                     Text("Traditional to-do lists lie:\nThey're binary (done/not done)")
                         .font(.caption)
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(.white.opacity(0.8))
                         .multilineTextAlignment(.center)
 
                     Text("Reality has three states:\n⬜ Not Started → ◧ In Progress → ◼ Done")
                         .font(.caption)
                         .fontWeight(.semibold)
                         .multilineTextAlignment(.center)
+                        .foregroundStyle(.white)
                         .padding(.top, 10)
                 }
             }

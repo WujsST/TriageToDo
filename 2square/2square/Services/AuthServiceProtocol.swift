@@ -11,7 +11,7 @@ protocol AuthServiceProtocol {
 
     // Session management
     func getCurrentUser() async throws -> User?
-    func getSession() async throws -> Session?
+    func getSession() async throws -> Supabase.Session?
     func restoreSession() async throws -> User?
 
     // Published properties

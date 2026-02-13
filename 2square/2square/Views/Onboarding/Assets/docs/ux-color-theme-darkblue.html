@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DoSquared - Dark Blue Theme</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: #F8F9FA; color: #212529; margin: 0; padding: 2rem; }
+        .container { max-width: 400px; margin: auto; background: #FFFFFF; border-radius: 20px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1); overflow: hidden; }
+        .header { background-color: #004F74; color: white; padding: 1.5rem; text-align: center; }
+        .header h1 { margin: 0; font-size: 1.5rem; }
+        .task-list { padding: 1.5rem; }
+        .task { display: flex; align-items: center; padding: 1rem 0; border-bottom: 1px solid #E9ECEF; }
+        .task:last-child { border-bottom: none; }
+        .square { width: 24px; height: 24px; border: 2px solid #CED4DA; border-radius: 6px; margin-right: 1rem; cursor: pointer; transition: all 0.2s ease; }
+        .square.in-progress { border-color: #004F74; background-color: rgba(0, 79, 116, 0.1); }
+        .square.in-progress::before { content: '◧'; color: #004F74; font-size: 24px; line-height: 24px; text-align: center; display: block; }
+        .square.done { background-color: #004F74; border-color: #004F74; }
+        .square.done::before { content: '✓'; color: white; font-weight: bold; font-size: 18px; line-height: 24px; text-align: center; display: block; }
+        .task-text { flex-grow: 1; }
+        .task-text.done { text-decoration: line-through; color: #ADB5BD; }
+        .fab { position: absolute; bottom: 4rem; right: 4rem; width: 60px; height: 60px; background-color: #004F74; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2rem; box-shadow: 0 4px 12px rgba(0, 79, 116, 0.4); cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>DoSquared</h1>
+        </div>
+        <div class="task-list">
+            <div class="task">
+                <div class="square done"></div>
+                <div class="task-text done">Finalize Q4 budget report</div>
+            </div>
+            <div class="task">
+                <div class="square in-progress"></div>
+                <div class="task-text">Review Tom's proposal</div>
+            </div>
+            <div class="task">
+                <div class="square"></div>
+                <div class="task-text">Onboarding session with Maria</div>
+            </div>
+        </div>
+    </div>
+    <div class="fab">+</div>
+</body>
+</html>

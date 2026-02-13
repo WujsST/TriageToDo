@@ -1,6 +1,7 @@
 import Foundation
+import Combine
 
-class TaskService: TaskServiceProtocol {
+class TaskService: TaskServiceProtocol, ObservableObject {
     private let taskRepository: TaskRepository
     private let authService: AuthServiceProtocol
     private let timeTrackingService: TimeTrackingService
@@ -53,9 +54,9 @@ class TaskService: TaskServiceProtocol {
         }
 
         // Check active task count to determine if task should be queued
-        let activeTaskCount = taskRepository.countActiveTasksForUser(userId: currentUser.id.uuidString)
+        let activeTaskCount = taskRepository.countActiveTasksForUser(userId: currentUser.id)
         let shouldQueue = activeTaskCount >= AppConstants.maxActiveTasks
-        let nextPriorityOrder = taskRepository.maxPriorityOrderForUser(userId: currentUser.id.uuidString) + 1
+        let nextPriorityOrder = taskRepository.maxPriorityOrderForUser(userId: currentUser.id) + 1
 
         // Create task in repository
         let taskEntity = taskRepository.createTask(
@@ -67,7 +68,7 @@ class TaskService: TaskServiceProtocol {
             isFocus: false,
             priorityOrder: nextPriorityOrder,
             isQueued: shouldQueue,
-            userId: currentUser.id.uuidString
+            userId: currentUser.id
         )
 
         // Convert to TodoTask model
@@ -83,7 +84,7 @@ class TaskService: TaskServiceProtocol {
         }
 
         // Fetch tasks for user
-        let taskEntities = taskRepository.getTasksForUser(userId: currentUser.id.uuidString)
+        let taskEntities = taskRepository.getTasksForUser(userId: currentUser.id)
 
         // Convert to TodoTask models
         return taskEntities.map { taskEntityToTask($0) }
@@ -101,7 +102,7 @@ class TaskService: TaskServiceProtocol {
         }
 
         // Verify ownership
-        guard taskEntity.user_id == currentUser.id.uuidString else {
+        guard taskEntity.user_id == currentUser.id else {
             throw TaskServiceError.unauthorized
         }
 
@@ -142,7 +143,7 @@ class TaskService: TaskServiceProtocol {
         }
 
         // Verify ownership
-        guard taskEntity.user_id == currentUser.id.uuidString else {
+        guard taskEntity.user_id == currentUser.id else {
             throw TaskServiceError.unauthorized
         }
 
@@ -153,7 +154,7 @@ class TaskService: TaskServiceProtocol {
         if newState == .inProgress {
             // Check if another task is already in progress (excluding current task)
             if let existingInProgressTask = taskRepository.getInProgressTaskForUser(
-                userId: currentUser.id.uuidString,
+                userId: currentUser.id,
                 excludingTaskId: taskId
             ) {
                 throw TaskServiceError.multipleInProgressTasks(
@@ -203,7 +204,7 @@ class TaskService: TaskServiceProtocol {
         }
 
         // Verify ownership
-        guard taskEntity.user_id == currentUser.id.uuidString else {
+        guard taskEntity.user_id == currentUser.id else {
             throw TaskServiceError.unauthorized
         }
 
@@ -219,7 +220,7 @@ class TaskService: TaskServiceProtocol {
         }
 
         // Fetch queued tasks for user
-        let queuedTaskEntities = taskRepository.getQueuedTasksForUser(userId: currentUser.id.uuidString)
+        let queuedTaskEntities = taskRepository.getQueuedTasksForUser(userId: currentUser.id)
 
         // Convert to TodoTask models
         return queuedTaskEntities.map { taskEntityToTask($0) }
@@ -237,7 +238,7 @@ class TaskService: TaskServiceProtocol {
         }
 
         // Verify ownership
-        guard taskEntity.user_id == currentUser.id.uuidString else {
+        guard taskEntity.user_id == currentUser.id else {
             throw TaskServiceError.unauthorized
         }
 
@@ -247,7 +248,7 @@ class TaskService: TaskServiceProtocol {
         }
 
         // Check active task count
-        let activeTaskCount = taskRepository.countActiveTasksForUser(userId: currentUser.id.uuidString)
+        let activeTaskCount = taskRepository.countActiveTasksForUser(userId: currentUser.id)
         guard activeTaskCount < AppConstants.maxActiveTasks else {
             throw TaskServiceError.activeTaskLimitReached
         }
@@ -271,7 +272,7 @@ class TaskService: TaskServiceProtocol {
         }
 
         // Clear all existing focus flags for user
-        try taskRepository.clearAllFocusFlags(userId: currentUser.id.uuidString)
+        try taskRepository.clearAllFocusFlags(userId: currentUser.id)
 
         // Set focus on selected tasks with priority order
         for (index, taskId) in taskIds.enumerated() {
@@ -294,7 +295,7 @@ class TaskService: TaskServiceProtocol {
             try taskRepository.updatePriorityOrder(
                 taskId: taskId,
                 priorityOrder: Int16(index),
-                userId: currentUser.id.uuidString
+                userId: currentUser.id
             )
         }
     }

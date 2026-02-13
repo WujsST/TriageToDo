@@ -38,17 +38,6 @@ struct FocusTaskCard: View {
                     .opacity(task.state == .completed ? 0.6 : 1.0)
                     .animation(.easeInOut(duration: 0.3), value: task.state)
 
-                // Description (if exists)
-                if let description = task.taskDescription, !description.isEmpty {
-                    Text(description)
-                        .font(Theme.Typography.subheadline)
-                        .foregroundColor(Theme.Colors.textSecondary)
-                        .lineLimit(2)
-                        .strikethrough(task.state == .completed, color: .gray)
-                        .opacity(task.state == .completed ? 0.6 : 1.0)
-                        .animation(.easeInOut(duration: 0.3), value: task.state)
-                }
-
                 // Metadata row
                 HStack(spacing: Theme.Spacing.xs) {
                     // Category pill

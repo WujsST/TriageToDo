@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DoSquared - Design Directions</title>
+    <style>
+        :root {
+            --background: #F9F9F9;
+            --surface: #FFFFFF;
+            --primary: #00745E;
+            --on-primary: #FFFFFF;
+            --text-primary: #1c1c1e;
+            --text-secondary: #8A8A8E;
+            --border-color: #EAEAEA;
+            --font-main: "Satoshi", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --font-serif: "Iowan Old Style", "Apple Garamond", "New York", "Times New Roman", serif;
+            --font-system: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+        body {
+            font-family: var(--font-main);
+            background-color: var(--background);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 2rem;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        .showcase-header { text-align: center; margin-bottom: 3rem; }
+        .showcase-header h1 { font-size: 2.5rem; font-weight: 700; margin-bottom: 0.5rem; }
+        .showcase-header p { font-size: 1.1rem; color: var(--text-secondary); max-width: 600px; margin: auto; }
+        .showcase-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(375px, 1fr));
+            gap: 2rem;
+            justify-content: center;
+        }
+        .direction-card {
+            background: var(--surface);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+        .direction-header {
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .direction-header h2 { margin: 0; font-size: 1.2rem; }
+        .direction-header .subtitle { font-size: 0.9rem; color: var(--text-secondary); }
+        .mockup-frame {
+            background-color: #F0F0F0;
+            padding: 2rem 1rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .phone-mockup {
+            width: 375px;
+            height: 720px; /* Simplified height */
+            background-color: var(--surface);
+            border-radius: 40px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+            border: 10px solid #1c1c1e;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Common Elements */
+        .app-header { padding: 1rem 1.5rem; display: flex; justify-content: space-between; align-items: center; }
+        .app-header h1 { font-size: 2rem; font-weight: 700; margin: 0; }
+        .app-content { flex-grow: 1; padding: 0 1.5rem; overflow-y: auto; }
+        .task { display: flex; align-items: center; padding: 1rem 0; border-bottom: 1px solid var(--border-color); }
+        .task-text { flex-grow: 1; font-size: 1.1rem; }
+        .fab { position: absolute; width: 60px; height: 60px; border-radius: 50%; background: var(--primary); color: var(--on-primary); display: flex; align-items: center; justify-content: center; font-size: 2rem; cursor: pointer; box-shadow: 0 8px 24px rgba(0, 116, 94, 0.3); }
+
+        /* --- DIRECTION 1: "The Minimalist" --- */
+        .dir-1 .app-header { text-align: center; justify-content: center; padding: 2rem 1.5rem 1rem; }
+        .dir-1 .square { width: 22px; height: 22px; border: 2px solid #ccc; border-radius: 6px; margin-right: 1.5rem; transition: all 0.2s ease; }
+        .dir-1 .square.done { background: var(--primary); border-color: var(--primary); position: relative; }
+        .dir-1 .square.done::after { content: '✔'; position: absolute; color: white; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 14px; }
+        .dir-1 .square.in-progress { border-left: 5px solid var(--primary); }
+        .dir-1 .task-text.done { text-decoration: none; color: var(--text-secondary); }
+        .dir-1 .fab { bottom: 2rem; right: 2rem; }
+
+        /* --- DIRECTION 2: "The Card-Based" --- */
+        .dir-2 .app-content { padding: 1rem; }
+        .dir-2 .task { flex-direction: column; align-items: flex-start; background: #FAFAFA; border: 0; border-radius: 12px; padding: 1rem; margin-bottom: 1rem; }
+        .dir-2 .task-text { margin-bottom: 1rem; width: 100%; }
+        .dir-2 .triage-controls { display: flex; }
+        .dir-2 .triage-btn { border: 1px solid var(--border-color); border-radius: 8px; padding: 0.5rem 1rem; margin-right: 0.5rem; cursor: pointer; }
+        .dir-2 .triage-btn.active { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+        .dir-2 .fab { bottom: 2rem; right: 50%; transform: translateX(50%); width: 70px; height: 70px; border-radius: 24px;}
+
+        /* --- DIRECTION 3: "The Focused" --- */
+        .dir-3 .app-header h1 { font-size: 2.5rem; }
+        .dir-3 .task { padding: 1.5rem 0.5rem; }
+        .dir-3 .square-container { width: 40px; text-align: center; margin-right: 1rem; }
+        .dir-3 .square { width: 8px; height: 28px; border-radius: 4px; background: var(--border-color); }
+        .dir-3 .square.in-progress { background: orange; }
+        .dir-3 .square.done { background: var(--primary); }
+        .dir-3 .task-text.done { text-decoration: line-through; opacity: 0.5; }
+        .dir-3 .fab { bottom: 2rem; left: 2rem; right: 2rem; width: auto; border-radius: 12px; font-size: 1.2rem; }
+        .dir-3 .fab::after { content: 'Record New Thought'; }
+
+        /* --- DIRECTION 4: "The Playful" --- */
+        .dir-4 { --primary: #004F74; font-family: var(--font-serif); }
+        .dir-4 .app-header { border-bottom: 1px solid var(--border-color); padding-bottom: 1.5rem; }
+        .dir-4 .task { align-items: flex-start; padding: 1.5rem 0; }
+        .dir-4 .square { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #aaa; margin-right: 1rem; position: relative; }
+        .dir-4 .square.in-progress::after { content: ''; position: absolute; inset: 4px; background: var(--primary); border-radius: 50%; }
+        .dir-4 .square.done { background: var(--primary); border-color: var(--primary); }
+        .dir-4 .fab { bottom: 2rem; right: 2rem; }
+
+        /* --- DIRECTION 5: "The Ultra-Clean" --- */
+        .dir-5 { font-family: var(--font-system); }
+        .dir-5 .app-header { display: none; }
+        .dir-5 .app-content { padding-top: 4rem; }
+        .dir-5 .task { padding: 0.75rem 0; }
+        .dir-5 .square { width: 18px; height: 18px; border: 1.5px solid #aaa; border-radius: 4px; margin-right: 1rem; }
+        .dir-5 .square.done { background: #333; border-color: #333; }
+        .dir-5 .task-text { font-size: 1rem; }
+        .dir-5 .fab { background: #333; bottom: 2rem; right: 2rem; }
+
+        /* --- DIRECTION 6: "The Magazine" --- */
+        .dir-6 { font-family: var(--font-serif); }
+        .dir-6 .app-header { text-align: center; }
+        .dir-6 .date-display { color: var(--text-secondary); text-transform: uppercase; letter-spacing: 1px; font-size: 0.8rem; }
+        .dir-6 .app-header h1 { font-size: 2.8rem; }
+        .dir-6 .task { border: 0; padding: 1rem 0; }
+        .dir-6 .task-text { font-size: 1.2rem; }
+        .dir-6 .square { display: none; } /* No checkbox, relies on strikethrough */
+        .dir-6 .task-text.done { text-decoration: line-through; text-decoration-color: var(--primary); text-decoration-thickness: 2px; color: var(--text-secondary); }
+        .dir-6 .fab { bottom: 2rem; right: 50%; transform: translateX(50%);}
+    </style>
+</head>
+<body>
+    <div class="showcase-header">
+        <h1>DoSquared Design Directions</h1>
+        <p>Here are several visual directions for the DoSquared app. Each mockup explores a different layout, interaction style, and visual density. Review each one and consider which approach best aligns with our established goals of "Lightness", "Joy", and "Control".</p>
+    </div>
+
+    <div class="showcase-grid">
+        <!-- Direction 1 -->
+        <div class="direction-card">
+            <div class="direction-header">
+                <h2>1. The Minimalist</h2>
+                <p class="subtitle">Clean, standard, and familiar. Focus on clarity.</p>
+            </div>
+            <div class="mockup-frame">
+                <div class="phone-mockup dir-1">
+                    <div class="app-header"><h1>Today</h1></div>
+                    <div class="app-content">
+                        <div class="task"><div class="square done"></div><div class="task-text done">Finalize Q4 budget report</div></div>
+                        <div class="task"><div class="square in-progress"></div><div class="task-text">Review Tom's proposal</div></div>
+                        <div class="task"><div class="square"></div><div class="task-text">Onboarding session with Maria</div></div>
+                    </div>
+                    <div class="fab">🎤</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Direction 2 -->
+        <div class="direction-card">
+            <div class="direction-header">
+                <h2>2. The Card-Based</h2>
+                <p class="subtitle">Structured, modern, and tangible. Tasks as objects.</p>
+            </div>
+            <div class="mockup-frame">
+                <div class="phone-mockup dir-2">
+                    <div class="app-header"><h1>DoSquared</h1></div>
+                    <div class="app-content">
+                        <div class="task">
+                            <div class="task-text">Finalize Q4 budget report</div>
+                            <div class="triage-controls">
+                                <div class="triage-btn">To Do</div>
+                                <div class="triage-btn">In Progress</div>
+                                <div class="triage-btn active">Done</div>
+                            </div>
+                        </div>
+                        <div class="task">
+                            <div class="task-text">Review Tom's proposal</div>
+                            <div class="triage-controls">
+                                <div class="triage-btn">To Do</div>
+                                <div class="triage-btn active">In Progress</div>
+                                <div class="triage-btn">Done</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="fab">🎤</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Direction 3 -->
+        <div class="direction-card">
+            <div class="direction-header">
+                <h2>3. The Focused</h2>
+                <p class="subtitle">Bold, opinionated, and immersive. Full-width actions.</p>
+            </div>
+            <div class="mockup-frame">
+                <div class="phone-mockup dir-3">
+                    <div class="app-header"><h1>Focus</h1></div>
+                    <div class="app-content">
+                        <div class="task"><div class="square-container"><div class="square done"></div></div><div class="task-text done">Finalize Q4 budget report</div></div>
+                        <div class="task"><div class="square-container"><div class="square in-progress"></div></div><div class="task-text">Review Tom's proposal</div></div>
+                        <div class="task"><div class="square-container"><div class="square"></div></div><div class="task-text">Onboarding session with Maria</div></div>
+                    </div>
+                    <div class="fab"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Direction 4 -->
+        <div class="direction-card">
+            <div class="direction-header">
+                <h2>4. The Playful Serif</h2>
+                <p class="subtitle">Elegant, premium, and friendly. Uses circles and serif font.</p>
+            </div>
+            <div class="mockup-frame">
+                <div class="phone-mockup dir-4">
+                    <div class="app-header"><h1>Today's Plan</h1></div>
+                    <div class="app-content">
+                        <div class="task"><div class="square done"></div><div class="task-text done">Finalize Q4 budget report</div></div>
+                        <div class="task"><div class="square in-progress"></div><div class="task-text">Review Tom's proposal</div></div>
+                        <div class="task"><div class="square"></div><div class="task-text">Onboarding session with Maria</div></div>
+                    </div>
+                    <div class="fab">🎤</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Direction 5 -->
+        <div class="direction-card">
+            <div class="direction-header">
+                <h2>5. The Ultra-Clean</h2>
+                <p class="subtitle">System font, no header, hyper-minimalist.</p>
+            </div>
+            <div class="mockup-frame">
+                <div class="phone-mockup dir-5">
+                    <div class="app-content">
+                        <div class="task"><div class="square done"></div><div class="task-text done">Finalize Q4 budget report</div></div>
+                        <div class="task"><div class="square in-progress"></div><div class="task-text">Review Tom's proposal</div></div>
+                        <div class="task"><div class="square"></div><div class="task-text">Onboarding session with Maria</div></div>
+                    </div>
+                    <div class="fab">🎤</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Direction 6 -->
+        <div class="direction-card">
+            <div class="direction-header">
+                <h2>6. The Magazine</h2>
+                <p class="subtitle">Editorial, spacious, and typographic. No checkboxes.</p>
+            </div>
+            <div class="mockup-frame">
+                <div class="phone-mockup dir-6">
+                    <div class="app-header">
+                        <div class="date-display">DECEMBER 04, 2025</div>
+                        <h1>The Agenda</h1>
+                    </div>
+                    <div class="app-content">
+                        <div class="task"><div class="square"></div><div class="task-text done">Finalize Q4 budget report</div></div>
+                        <div class="task"><div class="square"></div><div class="task-text">Review Tom's proposal</div></div>
+                        <div class="task"><div class="square"></div><div class="task-text">Onboarding session with Maria</div></div>
+                    </div>
+                    <div class="fab">🎤</div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</body>
+</html>

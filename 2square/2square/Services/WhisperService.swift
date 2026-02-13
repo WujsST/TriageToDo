@@ -2,21 +2,22 @@
 //  WhisperService.swift
 //  2square
 //
-//  Placeholder for OpenAI Whisper API integration
-//  Created by AI Dev Agent on 08/01/2026.
+//  OpenAI Whisper API integration for audio transcription
 //
 
 import Foundation
 
 /// Service for transcribing audio using OpenAI Whisper API
-/// Currently a placeholder - will be implemented when API key is available
 class WhisperService {
 
     // MARK: - Configuration
 
     private var apiKey: String? {
-        // TODO: Get from secure storage or environment
-        return nil
+        Config.openAIAPIKey
+    }
+    
+    var isConfigured: Bool {
+        Config.isOpenAIConfigured
     }
 
     private let apiURL = URL(string: "https://api.openai.com/v1/audio/transcriptions")!
@@ -35,6 +36,9 @@ class WhisperService {
 
         // Read audio file data
         let audioData = try Data(contentsOf: audioURL)
+        if audioData.isEmpty {
+            throw WhisperError.invalidResponse
+        }
 
         // Create multipart form request
         var request = URLRequest(url: apiURL)
@@ -53,15 +57,18 @@ class WhisperService {
 
         // Add audio file
         body.append("--\(boundary)\r\n".data(using: .utf8)!)
-        body.append("Content-Disposition: form-data; name=\"file\"; filename=\"\(audioURL.lastPathComponent)\"\r\n".data(using: .utf8)!)
-        body.append("Content-Type: audio/m4a\r\n\r\n".data(using: .utf8)!)
+        let filename = audioURL.lastPathComponent
+        let contentType = mimeType(for: audioURL)
+        body.append("Content-Disposition: form-data; name=\"file\"; filename=\"\(filename)\"\r\n".data(using: .utf8)!)
+        body.append("Content-Type: \(contentType)\r\n\r\n".data(using: .utf8)!)
         body.append(audioData)
         body.append("\r\n".data(using: .utf8)!)
 
-        // Add language parameter (optional - auto-detect if not specified)
-        body.append("--\(boundary)\r\n".data(using: .utf8)!)
-        body.append("Content-Disposition: form-data; name=\"language\"\r\n\r\n".data(using: .utf8)!)
-        body.append("pl\r\n".data(using: .utf8)!)  // Polish language
+        // Language auto-detection (Whisper handles multilingual well)
+        // Uncomment to force specific language:
+        // body.append("--\(boundary)\r\n".data(using: .utf8)!)
+        // body.append("Content-Disposition: form-data; name=\"language\"\r\n\r\n".data(using: .utf8)!)
+        // body.append("pl\r\n".data(using: .utf8)!)
 
         // Close boundary
         body.append("--\(boundary)--\r\n".data(using: .utf8)!)
@@ -84,6 +91,25 @@ class WhisperService {
         // Parse response
         let result = try JSONDecoder().decode(WhisperResponse.self, from: data)
         return result.text
+    }
+
+    private func mimeType(for url: URL) -> String {
+        switch url.pathExtension.lowercased() {
+        case "wav":
+            return "audio/wav"
+        case "mp3", "mpeg", "mpga":
+            return "audio/mpeg"
+        case "mp4", "m4a":
+            return "audio/m4a"
+        case "webm":
+            return "audio/webm"
+        case "ogg", "oga":
+            return "audio/ogg"
+        case "flac":
+            return "audio/flac"
+        default:
+            return "audio/m4a"
+        }
     }
 }
 

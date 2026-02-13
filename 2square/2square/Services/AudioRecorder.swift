@@ -8,6 +8,7 @@
 import Foundation
 import AVFoundation
 import Combine
+import CoreGraphics
 
 @MainActor
 class AudioRecorder: NSObject, ObservableObject {
@@ -15,6 +16,7 @@ class AudioRecorder: NSObject, ObservableObject {
 
     @Published var isRecording: Bool = false
     @Published var recordingDuration: TimeInterval = 0
+    @Published var audioLevel: CGFloat = 0
     @Published var errorMessage: String?
 
     // MARK: - Private Properties
@@ -46,10 +48,26 @@ class AudioRecorder: NSObject, ObservableObject {
 
     // MARK: - Public Methods
 
-    func startRecording() throws -> URL {
+    func startRecording() async throws -> URL {
         // Check if already recording
         guard !isRecording else {
             throw AudioRecorderError.alreadyRecording
+        }
+
+        // Check microphone permission
+        let permission = AVAudioSession.sharedInstance().recordPermission
+        switch permission {
+        case .granted:
+            break
+        case .denied:
+            throw AudioRecorderError.permissionDenied
+        case .undetermined:
+            let granted = await requestMicrophonePermission()
+            guard granted else {
+                throw AudioRecorderError.permissionDenied
+            }
+        @unknown default:
+            throw AudioRecorderError.permissionDenied
         }
 
         // Configure audio session
@@ -63,6 +81,7 @@ class AudioRecorder: NSObject, ObservableObject {
         audioRecorder = try AVAudioRecorder(url: fileURL, settings: audioSettings)
         audioRecorder?.delegate = self
         audioRecorder?.prepareToRecord()
+        audioRecorder?.isMeteringEnabled = true
 
         // Start recording
         guard audioRecorder?.record() == true else {
@@ -73,6 +92,7 @@ class AudioRecorder: NSObject, ObservableObject {
         isRecording = true
         recordingStartTime = Date()
         recordingDuration = 0
+        audioLevel = 0
         currentRecordingURL = fileURL
 
         // Start timer
@@ -92,6 +112,7 @@ class AudioRecorder: NSObject, ObservableObject {
 
         // Update state
         isRecording = false
+        audioLevel = 0
         let url = currentRecordingURL
 
         // Cleanup
@@ -114,6 +135,7 @@ class AudioRecorder: NSObject, ObservableObject {
 
         // Update state
         isRecording = false
+        audioLevel = 0
 
         // Cleanup
         audioRecorder = nil
@@ -137,6 +159,14 @@ class AudioRecorder: NSObject, ObservableObject {
 
         try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker])
         try session.setActive(true)
+    }
+
+    private func requestMicrophonePermission() async -> Bool {
+        await withCheckedContinuation { continuation in
+            AVAudioSession.sharedInstance().requestRecordPermission { granted in
+                continuation.resume(returning: granted)
+            }
+        }
     }
 
     private func setupRecordingsDirectory() {
@@ -168,12 +198,19 @@ class AudioRecorder: NSObject, ObservableObject {
         recordingTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
             guard let self = self, let startTime = self.recordingStartTime else { return }
             self.recordingDuration = Date().timeIntervalSince(startTime)
+            if let recorder = self.audioRecorder {
+                recorder.updateMeters()
+                let power = recorder.averagePower(forChannel: 0)
+                let normalized = max(0, min(1, (power + 50) / 50))
+                self.audioLevel = (self.audioLevel * 0.75) + (CGFloat(normalized) * 0.25)
+            }
         }
     }
 
     private func stopTimer() {
         recordingTimer?.invalidate()
         recordingTimer = nil
+        audioLevel = 0
     }
 }
 

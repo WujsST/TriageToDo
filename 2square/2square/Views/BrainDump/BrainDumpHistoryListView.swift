@@ -27,7 +27,7 @@ class BrainDumpHistoryViewModel: ObservableObject {
                 return
             }
 
-            brainDumps = try await repository.fetchAllBrainDumps(for: user.id.uuidString)
+            brainDumps = try await repository.fetchAllBrainDumps(for: user.id)
         } catch {
             errorMessage = "Failed to load brain dumps: \(error.localizedDescription)"
         }

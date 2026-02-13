@@ -10,6 +10,7 @@ import Foundation
 // MARK: - AI Processing Result
 struct AIProcessingResult {
     let summary: String?
+    let keyTopics: [String]?
     let extractedTasks: [AIExtractedTask]
 }
 
@@ -18,17 +19,46 @@ protocol BrainDumpAIServiceProtocol {
     func processNote(content: String) async throws -> AIProcessingResult
 }
 
-// MARK: - BrainDump AI Service (Offline Implementation)
+// MARK: - BrainDump AI Service
 class BrainDumpAIService: BrainDumpAIServiceProtocol {
     
     private let minContentForSummary = 200
+    private let openAIService = OpenAIService()
     
     func processNote(content: String) async throws -> AIProcessingResult {
+        // Try GPT-based processing if API is configured
+        if openAIService.isConfigured {
+            return try await processWithGPT(content: content)
+        }
+        
+        // Fallback to offline processing
+        return processOffline(content: content)
+    }
+    
+    // MARK: - GPT-based Processing
+    
+    private func processWithGPT(content: String) async throws -> AIProcessingResult {
+        async let tasksTask = openAIService.extractTasks(from: content)
+        async let summaryTask = openAIService.generateSummary(from: content)
+        
+        let (tasks, summaryResult) = try await (tasksTask, summaryTask)
+        
+        return AIProcessingResult(
+            summary: summaryResult?.summary,
+            keyTopics: summaryResult?.keyTopics,
+            extractedTasks: tasks
+        )
+    }
+    
+    // MARK: - Offline Processing (Fallback)
+    
+    private func processOffline(content: String) -> AIProcessingResult {
         let summary = generateSummary(from: content)
         let tasks = extractTasks(from: content)
         
         return AIProcessingResult(
             summary: summary,
+            keyTopics: nil,
             extractedTasks: tasks
         )
     }

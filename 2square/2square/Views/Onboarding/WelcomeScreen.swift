@@ -5,68 +5,89 @@ struct WelcomeScreen: View {
     @EnvironmentObject var viewModel: OnboardingViewModel
 
     var body: some View {
-        VStack(spacing: 30) {
+        VStack(spacing: 20) {
             Spacer()
 
-            // App logo placeholder
-            Image(systemName: "square.grid.2x2.fill")
-                .font(.system(size: 80))
-                .foregroundStyle(.blue.gradient)
+            VStack(spacing: 16) {
+                HStack(spacing: 12) {
+                    Image(systemName: "square.grid.2x2.fill")
+                        .font(.system(size: 40, weight: .bold))
+                        .foregroundStyle(.white)
+                        .padding(12)
+                        .background(
+                            RoundedRectangle(cornerRadius: 16)
+                                .fill(.ultraThinMaterial.opacity(0.5))
+                        )
 
-            // Headline
-            Text("Focus on ONE Task at a Time")
-                .font(.largeTitle)
-                .fontWeight(.bold)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("2square")
+                            .font(.title2.weight(.semibold))
+                            .foregroundStyle(.white)
+                        Text("Honest triage for real work")
+                            .font(.subheadline)
+                            .foregroundStyle(.white.opacity(0.8))
+                    }
+                }
 
-            // Subheadline
-            Text("The honest productivity system for people who actually work")
-                .font(.title3)
-                .foregroundColor(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal)
+                Text("Focus on ONE Task at a Time")
+                    .font(.system(.largeTitle, design: .rounded).bold())
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(.white)
+                    .padding(.horizontal)
 
-            Spacer()
+                Text("The honest productivity system for people who actually work")
+                    .font(.title3.weight(.medium))
+                    .foregroundStyle(.white.opacity(0.9))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal)
+            }
+            .padding(.horizontal)
 
-            // Value propositions
-            VStack(alignment: .leading, spacing: 20) {
+            Spacer(minLength: 12)
+
+            VStack(alignment: .leading, spacing: 16) {
                 ValuePropRow(
                     icon: "checkmark.square",
-                    title: "⬜→◧→◼ Three states, not two",
-                    description: "Tasks have three states: Not Started, In Progress, and Done"
+                    title: "⬜ → ◧ → ◼ Three states, not two",
+                    description: "Every task moves through Not Started, In Progress, and Done. No more binary lists."
                 )
 
                 ValuePropRow(
                     icon: "target",
-                    title: "🎯 Focus on ONE task in progress",
-                    description: "Only one task can be in progress at a time"
+                    title: "🎯 Exactly ONE in progress",
+                    description: "We enforce a single in-progress task so you actually focus."
                 )
 
                 ValuePropRow(
                     icon: "timer",
-                    title: "⏱️ Automatic time tracking",
-                    description: "See exactly how long tasks take"
+                    title: "⏱️ Auto time tracking",
+                    description: "Timers start/stop with state changes—no manual logging."
                 )
             }
+            .padding(20)
+            .frame(maxWidth: .infinity)
+            .background(.ultraThinMaterial)
+            .cornerRadius(24)
             .padding(.horizontal)
 
             Spacer()
 
-            // Next button
             Button(action: {
                 viewModel.nextPage()
             }) {
                 Text("Next")
-                    .font(.headline)
-                    .foregroundColor(.white)
+                    .font(.headline.weight(.semibold))
                     .frame(maxWidth: .infinity)
                     .padding()
-                    .background(Color.blue)
-                    .cornerRadius(10)
+                    .background(
+                        LinearGradient(colors: [.blue, .indigo], startPoint: .topLeading, endPoint: .bottomTrailing)
+                    )
+                    .foregroundStyle(.white)
+                    .cornerRadius(14)
+                    .shadow(color: .blue.opacity(0.25), radius: 12, y: 6)
             }
             .padding(.horizontal)
-            .padding(.bottom, 20)
+            .padding(.bottom, 24)
         }
     }
 }
@@ -81,16 +102,17 @@ struct ValuePropRow: View {
         HStack(alignment: .top, spacing: 15) {
             Image(systemName: icon)
                 .font(.title2)
-                .foregroundColor(.blue)
+                .foregroundColor(.white)
                 .frame(width: 30)
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
                     .font(.headline)
+                    .foregroundStyle(.white)
 
                 Text(description)
                     .font(.subheadline)
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(.white.opacity(0.8))
             }
         }
     }

@@ -50,6 +50,7 @@ struct BrainDumpNoteView: View {
         .background(Color.white)
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(true)
         .toolbar {
             ToolbarItem(placement: .navigationBarLeading) {
                 Button(action: { dismiss() }) {
@@ -83,7 +84,7 @@ struct BrainDumpNoteView: View {
 
     private var dateHeader: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("NOTATKA \(viewModel.formattedDate)")
+            Text("NOTE \(viewModel.formattedDate)")
                 .font(.caption)
                 .fontWeight(.semibold)
                 .foregroundColor(Theme.Colors.textSecondary)
@@ -95,7 +96,7 @@ struct BrainDumpNoteView: View {
 
     private func summarySection(summary: String) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
-            Text("PODSUMOWANIE AI")
+            Text("SUMMARY")
                 .font(.caption)
                 .fontWeight(.semibold)
                 .foregroundColor(Theme.Colors.textSecondary)
@@ -132,7 +133,7 @@ struct BrainDumpNoteView: View {
     private func tasksSection(tasks: [AIExtractedTask]) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
             HStack {
-                Text("ZADANIA AI")
+                Text("TASKS")
                     .font(.caption)
                     .fontWeight(.semibold)
                     .foregroundColor(Theme.Colors.textSecondary)
@@ -140,7 +141,7 @@ struct BrainDumpNoteView: View {
 
                 Spacer()
 
-                Text("\(tasks.count) ZADANIA")
+                Text("\(tasks.count) TASKS")
                     .font(.caption)
                     .foregroundColor(Theme.Colors.textSecondary)
             }
@@ -161,7 +162,7 @@ struct BrainDumpNoteView: View {
 
     private var transcriptSection: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
-            Text("PEŁNY TRANSKRYPT")
+            Text("FULL TRANSCRIPT")
                 .font(.caption)
                 .fontWeight(.semibold)
                 .foregroundColor(Theme.Colors.textSecondary)
@@ -189,7 +190,7 @@ struct BrainDumpNoteView: View {
         }) {
             HStack {
                 Image(systemName: "arrow.right.circle.fill")
-                Text("Dodaj do Prioritize (\(viewModel.selectedTaskIds.count))")
+                Text("Add to Prioritize (\(viewModel.selectedTaskIds.count))")
                     .fontWeight(.semibold)
             }
             .foregroundColor(.white)

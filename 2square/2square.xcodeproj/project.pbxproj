@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		370379922F39164B000346DC /* Clerk in Frameworks */ = {isa = PBXBuildFile; productRef = 370379912F39164B000346DC /* Clerk */; };
 		949F9E04DF8F0AC194ED8AA5 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 9087084A5E25F5AABCA8426F /* Supabase */; };
 /* End PBXBuildFile section */
 
@@ -27,6 +28,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				370379922F39164B000346DC /* Clerk in Frameworks */,
 				949F9E04DF8F0AC194ED8AA5 /* Supabase in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -71,6 +73,7 @@
 			name = 2square;
 			packageProductDependencies = (
 				9087084A5E25F5AABCA8426F /* Supabase */,
+				370379912F39164B000346DC /* Clerk */,
 			);
 			productName = 2square;
 			productReference = 3705535F2EE3163C001A78E3 /* 2square.app */;
@@ -102,6 +105,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				E5AE59B6C17B72677A795F69 /* XCRemoteSwiftPackageReference "supabase-swift" */,
+				370379902F39164B000346DC /* XCRemoteSwiftPackageReference "clerk-ios" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 370553602EE3163C001A78E3 /* Products */;
@@ -136,6 +140,8 @@
 /* Begin XCBuildConfiguration section */
 		370553682EE3163F001A78E3 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = 370553612EE3163C001A78E3 /* 2square */;
+			baseConfigurationReferenceRelativePath = Secrets.xcconfig;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
@@ -260,6 +266,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = 2square/2square.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = N87HFHTB97;
@@ -293,6 +300,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = 2square/2square.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = N87HFHTB97;
@@ -345,6 +353,14 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		370379902F39164B000346DC /* XCRemoteSwiftPackageReference "clerk-ios" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/clerk/clerk-ios";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.71.4;
+			};
+		};
 		E5AE59B6C17B72677A795F69 /* XCRemoteSwiftPackageReference "supabase-swift" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/supabase-community/supabase-swift";
@@ -356,6 +372,11 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		370379912F39164B000346DC /* Clerk */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 370379902F39164B000346DC /* XCRemoteSwiftPackageReference "clerk-ios" */;
+			productName = Clerk;
+		};
 		9087084A5E25F5AABCA8426F /* Supabase */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = E5AE59B6C17B72677A795F69 /* XCRemoteSwiftPackageReference "supabase-swift" */;

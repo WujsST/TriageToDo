@@ -119,27 +119,31 @@ struct TriageDemoView: View {
             viewModel.recordTooltipShown(stateKey)
         }
 
-        // Cycle through states with single-task-in-progress rule
-        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
-            switch currentState {
-            case .notStarted:
-                // Starting a task - ensure only one in progress
+        switch currentState {
+        case .notStarted:
+            // Starting a task - ensure only one in progress
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
                 for i in demoTasks.indices {
                     if demoTasks[i].state == .inProgress && demoTasks[i].id != task.wrappedValue.id {
                         demoTasks[i].state = .notStarted
                     }
                 }
                 task.wrappedValue.state = .inProgress
-                // Light haptic feedback
-                HapticFeedback.light()
+            }
+            HapticFeedback.light()
 
-            case .inProgress:
-                task.wrappedValue.state = .completed
-                // Medium haptic feedback
-                HapticFeedback.medium()
+        case .inProgress:
+            // Completion: haptic first, then delayed state change so strikethrough is visible
+            HapticFeedback.medium()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
+                    task.wrappedValue.state = .completed
+                }
+            }
 
-            case .completed:
-                // Cycle back to not started
+        case .completed:
+            // Cycle back to not started with smooth transition
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
                 task.wrappedValue.state = .notStarted
             }
         }
@@ -152,6 +156,8 @@ struct DemoTaskRow: View {
     let onTap: () -> Void
     @Binding var showTooltip: Bool
     @State private var isPressed: Bool = false
+    @State private var showStrikethrough: Bool = false
+    @State private var isCompleting: Bool = false
 
     var body: some View {
         HStack(spacing: 12) {
@@ -162,11 +168,11 @@ struct DemoTaskRow: View {
             }
             .buttonStyle(.plain)
 
-            // Task title
+            // Task title with animated strikethrough
             Text(task.title)
                 .font(.subheadline)
-                .strikethrough(task.state == .completed, color: Color.secondary)
-                .foregroundColor(task.state == .completed ? Color.secondary : .primary)
+                .strikethrough(showStrikethrough || task.state == .completed, color: Color.secondary)
+                .foregroundColor((showStrikethrough || task.state == .completed) ? Color.secondary : .primary)
 
             Spacer()
 
@@ -183,13 +189,22 @@ struct DemoTaskRow: View {
         .padding(.vertical, 10)
         .background(Color(.secondarySystemBackground))
         .cornerRadius(10)
-        .scaleEffect(isPressed ? 0.98 : 1.0)
+        .scaleEffect(isPressed ? 0.94 : 1.0)
+        .opacity(isPressed ? 0.85 : 1.0)
         .animation(.spring(response: 0.3, dampingFraction: 0.75), value: isPressed)
+        .animation(.easeInOut(duration: 0.25), value: showStrikethrough)
         .simultaneousGesture(
             DragGesture(minimumDistance: 0)
                 .onChanged { _ in isPressed = true }
                 .onEnded { _ in isPressed = false }
         )
+        .onChange(of: task.state) { oldState, newState in
+            if oldState == .inProgress && newState == .completed {
+                showStrikethrough = true
+            } else if newState == .notStarted {
+                showStrikethrough = false
+            }
+        }
     }
 
     private var stateLabel: String {

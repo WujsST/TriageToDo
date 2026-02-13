@@ -83,7 +83,7 @@ class TaskRepository {
         let task = TaskEntity(context: viewContext)
         task.id = id
         task.title = title
-        task.task_description = description
+        task.task_description = description ?? ""
         task.category = category
         task.state = state
         task.is_focus = isFocus
@@ -91,8 +91,8 @@ class TaskRepository {
         task.is_queued = isQueued
         task.user_id = userId
         task.created_at = Date()
-        task.updated_at = nil
-        task.completed_at = nil
+        task.updated_at = Date()
+        task.completed_at = Date.distantPast
 
         CoreDataStack.shared.saveContext()
         return task
@@ -123,6 +123,12 @@ class TaskRepository {
 
     func updateTask(_ task: TaskEntity) throws {
         // Ensure all required fields are set before saving
+        if task.task_description == nil {
+            task.task_description = ""
+        }
+        if task.completed_at == nil {
+            task.completed_at = Date.distantPast
+        }
         if task.category == nil || task.category?.isEmpty == true {
             task.category = "Work"
         }
@@ -184,7 +190,11 @@ class TaskRepository {
 
     func countActiveTasksForUser(userId: String) -> Int {
         let request: NSFetchRequest<TaskEntity> = TaskEntity.fetchRequest()
-        request.predicate = NSPredicate(format: "user_id == %@ AND is_queued == NO", userId)
+        request.predicate = NSPredicate(
+            format: "user_id == %@ AND is_queued == NO AND state != %@",
+            userId,
+            TodoTaskState.completed.rawValue
+        )
 
         do {
             return try viewContext.count(for: request)
@@ -192,6 +202,23 @@ class TaskRepository {
             print("Error counting active tasks: \(error)")
             return 0
         }
+    }
+
+    func maxPriorityOrderForUser(userId: String) -> Int16 {
+        let request: NSFetchRequest<TaskEntity> = TaskEntity.fetchRequest()
+        request.predicate = NSPredicate(format: "user_id == %@", userId)
+        request.sortDescriptors = [NSSortDescriptor(key: "priority_order", ascending: false)]
+        request.fetchLimit = 1
+
+        do {
+            if let highest = try viewContext.fetch(request).first {
+                return highest.priority_order
+            }
+        } catch {
+            print("Error fetching max priority order: \(error)")
+        }
+
+        return -1
     }
 
     func getQueuedTasksForUser(userId: String) -> [TaskEntity] {
@@ -227,6 +254,12 @@ class TaskRepository {
         }
 
         // Ensure ALL required fields are set (fix for legacy tasks)
+        if task.task_description == nil {
+            task.task_description = ""
+        }
+        if task.completed_at == nil {
+            task.completed_at = Date.distantPast
+        }
         if task.category == nil || task.category?.isEmpty == true {
             task.category = "Work"
         }
@@ -280,6 +313,12 @@ class TaskRepository {
         }
 
         // Ensure ALL required fields are set
+        if task.task_description == nil {
+            task.task_description = ""
+        }
+        if task.completed_at == nil {
+            task.completed_at = Date.distantPast
+        }
         if task.category == nil || task.category?.isEmpty == true {
             task.category = "Work"
         }

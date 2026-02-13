@@ -508,8 +508,9 @@ struct BlackCTA: View {
                 .foregroundColor(.white)
                 .background(glassBackground)
                 .shadow(color: Color(hex: "007AFF").opacity(colorScheme == .dark ? 0.35 : 0.18), radius: 16, y: 8)
-                .scaleEffect(isPressed ? 0.97 : 1.0)
-                .animation(.spring(response: 0.35, dampingFraction: 0.75), value: isPressed)
+                .scaleEffect(isPressed ? 0.94 : 1.0)
+                .opacity(isPressed ? 0.85 : 1.0)
+                .animation(.spring(response: 0.3, dampingFraction: 0.7), value: isPressed)
         }
         .simultaneousGesture(
             DragGesture(minimumDistance: 0)

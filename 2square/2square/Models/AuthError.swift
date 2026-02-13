@@ -9,6 +9,7 @@ enum AuthError: LocalizedError {
     case userCancelled
     case oauthProviderError(String)
     case sessionExpired
+    case emailVerificationRequired
     case unknown(Error)
 
     var errorDescription: String? {
@@ -27,6 +28,8 @@ enum AuthError: LocalizedError {
             return "Authentication failed: \(message)"
         case .sessionExpired:
             return "Your session has expired. Please sign in again."
+        case .emailVerificationRequired:
+            return "Please verify your email address to continue."
         case .unknown:
             return "An unexpected error occurred. Please try again."
         }

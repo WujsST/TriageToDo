@@ -12,7 +12,6 @@ struct TaskListView: View {
     @StateObject private var timeTrackingService = TimeTrackingService()
     @State private var showingCreateTask = false
     @State private var showingQueue = false
-    @State private var showingBrainDump = false
 
     init(taskService: TaskServiceProtocol) {
         _viewModel = StateObject(wrappedValue: TaskListViewModel(taskService: taskService))
@@ -75,28 +74,16 @@ struct TaskListView: View {
                                 .font(.title3)
                         }
 
-                        Button(action: {
-                            showingBrainDump = true
-                        }) {
-                            Image(systemName: "brain.head.profile")
-                                .font(.title3)
-                        }
+                        // Brain Dump accessible via main carousel
                     }
                 }
 
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    HStack(spacing: 16) {
-                        NavigationLink(destination: PrioritizationView(taskService: viewModel.taskService)) {
-                            Image(systemName: "star.circle.fill")
-                                .font(.title3)
-                        }
-
-                        Button(action: {
-                            showingCreateTask = true
-                        }) {
-                            Image(systemName: "plus.circle.fill")
-                                .font(.title2)
-                        }
+                    Button(action: {
+                        showingCreateTask = true
+                    }) {
+                        Image(systemName: "plus.circle.fill")
+                            .font(.title2)
                     }
                 }
             }
@@ -106,9 +93,7 @@ struct TaskListView: View {
             .sheet(isPresented: $showingQueue) {
                 QueueView(taskService: viewModel.taskService)
             }
-            .sheet(isPresented: $showingBrainDump) {
-                BrainDumpView(taskService: viewModel.taskService)
-            }
+            // BrainDump is accessible via main carousel, not from this view
             .refreshable {
                 await viewModel.refreshTasks()
             }
@@ -131,14 +116,7 @@ struct TaskListView: View {
                     }
                 }
             }
-            .onChange(of: showingBrainDump) { _, isShowing in
-                // Refresh task list when brain dump is dismissed
-                if !isShowing {
-                    Task {
-                        await viewModel.refreshTasks()
-                    }
-                }
-            }
+
             .alert("Only One Task at a Time", isPresented: $viewModel.showAlert) {
                 Button("OK", role: .cancel) {}
             } message: {

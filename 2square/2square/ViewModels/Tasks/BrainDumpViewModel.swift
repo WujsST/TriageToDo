@@ -17,6 +17,7 @@ class BrainDumpViewModel: ObservableObject {
     @Published var textInput: String = ""
     @Published var isRecording: Bool = false
     @Published var recordingDuration: TimeInterval = 0
+    @Published var audioLevel: CGFloat = 0
     @Published var audioFileURL: URL?
     @Published var isProcessing: Bool = false
     @Published var errorMessage: String?
@@ -31,11 +32,13 @@ class BrainDumpViewModel: ObservableObject {
     private let taskService: TaskServiceProtocol
     private let aiService: AIServiceProtocol
     private let brainDumpAIService: BrainDumpAIServiceProtocol
+    private let whisperService: WhisperService
     private let audioRecorder: AudioRecorder
     private let monetizationService: MonetizationService
     private var cancellables = Set<AnyCancellable>()
     private var draftTimer: Timer?
     private var recordingCheckTimer: Timer?
+    private var autoSaveTimer: Timer?
     
     // MARK: - Extracted Tasks (for review before creating)
     @Published var extractedTasks: [ExtractedTask] = []
@@ -89,12 +92,13 @@ class BrainDumpViewModel: ObservableObject {
 
     // MARK: - Initialization
 
-    init(taskService: TaskServiceProtocol, monetizationService: MonetizationService, audioRecorder: AudioRecorder? = nil, aiService: AIServiceProtocol? = nil, brainDumpAIService: BrainDumpAIServiceProtocol? = nil) {
+    init(taskService: TaskServiceProtocol, monetizationService: MonetizationService, audioRecorder: AudioRecorder? = nil, aiService: AIServiceProtocol? = nil, brainDumpAIService: BrainDumpAIServiceProtocol? = nil, whisperService: WhisperService? = nil) {
         self.taskService = taskService
         self.monetizationService = monetizationService
         self.audioRecorder = audioRecorder ?? AudioRecorder()
         self.aiService = aiService ?? AIService()
         self.brainDumpAIService = brainDumpAIService ?? BrainDumpAIService()
+        self.whisperService = whisperService ?? WhisperService()
         loadDraft()
         setupAutosave()
         setupAudioRecorderBindings()
@@ -140,11 +144,26 @@ class BrainDumpViewModel: ObservableObject {
     }
 
     func clearRecording() {
+        cancelAutoSave()
         if let url = audioFileURL {
             try? audioRecorder.deleteRecording(at: url)
         }
         audioFileURL = nil
         recordingDuration = 0
+    }
+    
+    func scheduleAutoSave() {
+        autoSaveTimer?.invalidate()
+        autoSaveTimer = Timer.scheduledTimer(withTimeInterval: 3.5, repeats: false) { [weak self] _ in
+            Task { @MainActor in
+                await self?.submitBrainDump()
+            }
+        }
+    }
+    
+    func cancelAutoSave() {
+        autoSaveTimer?.invalidate()
+        autoSaveTimer = nil
     }
 
     func startRecording() async {
@@ -157,13 +176,17 @@ class BrainDumpViewModel: ObservableObject {
         }
 
         do {
-            let url = try audioRecorder.startRecording()
+            let url = try await audioRecorder.startRecording()
             // URL will be set via binding from audioRecorder
 
             // Start checking for time limits
             startRecordingMonitoring()
         } catch {
-            errorMessage = "Failed to start recording: \(error.localizedDescription)"
+            if let audioError = error as? AudioRecorderError, audioError == .permissionDenied {
+                errorMessage = "Microphone access denied. Please enable it in Settings."
+            } else {
+                errorMessage = "Failed to start recording: \(error.localizedDescription)"
+            }
             showAlert = true
         }
     }
@@ -186,6 +209,9 @@ class BrainDumpViewModel: ObservableObject {
                 // Keep unencrypted file if encryption fails
                 audioFileURL = url
             }
+            
+            // Schedule auto-save after 3.5 seconds
+            scheduleAutoSave()
         }
     }
 
@@ -203,7 +229,7 @@ class BrainDumpViewModel: ObservableObject {
         
         // Try to get authenticated user first
         if let user = try? await authService.getCurrentUser() {
-            return user.id.uuidString
+            return user.id
         }
         
         // Fallback: use or create anonymous user ID for offline support
@@ -251,13 +277,42 @@ class BrainDumpViewModel: ObservableObject {
             throw BrainDumpError.noAudioFile
         }
 
-        // Save to database
         let repository = BrainDumpRepository()
         let userId = await getEffectiveUserId()
 
-        // TODO: Integrate OpenAI Whisper API for real transcription
-        // For now, use placeholder text
-        let transcription = "[Voice recording - \(Int(recordingDuration))s] Transcription will be available when Whisper API is integrated."
+        // Transcribe audio using Whisper API
+        var transcription: String
+        var audioToTranscribe = audioURL
+        
+        // Decrypt file if encrypted (.m4a.enc)
+        if audioURL.pathExtension == "enc" || audioURL.lastPathComponent.hasSuffix(".m4a.enc") {
+            do {
+                let decryptedData = try EncryptionHelper.decryptFile(at: audioURL)
+                let tempURL = FileManager.default.temporaryDirectory
+                    .appendingPathComponent(UUID().uuidString)
+                    .appendingPathExtension("m4a")
+                try decryptedData.write(to: tempURL)
+                audioToTranscribe = tempURL
+            } catch {
+                print("⚠️ Failed to decrypt audio: \(error)")
+            }
+        }
+        
+        // Try Whisper transcription
+        if whisperService.isConfigured {
+            do {
+                guard audioToTranscribe.pathExtension.lowercased() == "m4a" else {
+                    throw BrainDumpError.noAudioFile
+                }
+                transcription = try await whisperService.transcribe(audioURL: audioToTranscribe)
+                print("✅ Whisper transcription successful: \(transcription.prefix(100))...")
+            } catch {
+                print("⚠️ Whisper transcription failed: \(error), using placeholder")
+                transcription = "[Voice recording - \(Int(recordingDuration))s] Transcription failed: \(error.localizedDescription)"
+            }
+        } else {
+            transcription = "[Voice recording - \(Int(recordingDuration))s] Set OPENAI_API_KEY to enable transcription."
+        }
 
         var brainDump = try await repository.saveBrainDump(
             content: transcription,
@@ -305,16 +360,23 @@ class BrainDumpViewModel: ObservableObject {
         // Bind recording duration from AudioRecorder
         audioRecorder.$recordingDuration
             .assign(to: &$recordingDuration)
+
+        audioRecorder.$audioLevel
+            .assign(to: &$audioLevel)
     }
 
     private func saveDraft() {
         guard !textInput.isEmpty else { return }
         UserDefaults.standard.set(textInput, forKey: draftKey)
-        draftSaved = true
+        withAnimation(.easeInOut(duration: 0.25)) {
+            draftSaved = true
+        }
 
         // Hide "Draft saved" indicator after 2 seconds
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
-            self.draftSaved = false
+            withAnimation(.easeInOut(duration: 0.25)) {
+                self.draftSaved = false
+            }
         }
     }
 
@@ -353,6 +415,7 @@ class BrainDumpViewModel: ObservableObject {
     deinit {
         draftTimer?.invalidate()
         recordingCheckTimer?.invalidate()
+        autoSaveTimer?.invalidate()
     }
 }
 

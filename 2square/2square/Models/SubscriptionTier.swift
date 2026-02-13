@@ -26,25 +26,13 @@ enum SubscriptionTier: String, Codable {
     // MARK: - Voice Dump Limits
 
     var maxVoiceDumpsPerMonth: Int? {
-        switch self {
-        case .free:
-            return 5
-        case .basic:
-            return 20
-        case .pro:
-            return nil // unlimited
-        }
+        // Temporarily unlimited for all tiers
+        return nil
     }
 
     var maxVoiceDumpDuration: TimeInterval {
-        switch self {
-        case .free:
-            return 300 // 5 minutes
-        case .basic:
-            return 600 // 10 minutes
-        case .pro:
-            return 900 // 15 minutes
-        }
+        // Temporarily unlimited (1 hour max)
+        return 3600
     }
 
     // MARK: - Display Information

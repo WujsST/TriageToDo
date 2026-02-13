@@ -22,12 +22,14 @@ class PrioritizationViewModel: ObservableObject {
     @Published var newTaskTitle: String = ""
     @Published var newTaskText: String = ""  // For inline input
     @Published var lastAddedTaskId: UUID? = nil  // Track newly added task for showing input below
+    @Published var completedTasks: [TodoTask] = []
 
     // MARK: - Dependencies
 
     private let taskService: TaskServiceProtocol
     private let monetizationService: MonetizationService
     private var autoSaveTask: Task<Void, Never>?
+    private var cancellables = Set<AnyCancellable>()
 
     // MARK: - Constants
 
@@ -38,6 +40,7 @@ class PrioritizationViewModel: ObservableObject {
     init(taskService: TaskServiceProtocol, monetizationService: MonetizationService) {
         self.taskService = taskService
         self.monetizationService = monetizationService
+        setupTaskChangeObserver()
     }
 
     // MARK: - Public Methods
@@ -50,6 +53,12 @@ class PrioritizationViewModel: ObservableObject {
             allTasks = tasks
                 .filter { $0.state != .completed && !$0.isQueued }
                 .sorted { $0.priorityOrder < $1.priorityOrder }
+
+            completedTasks = tasks
+                .filter { $0.state == .completed }
+                .sorted { $0.completedAt ?? Date.distantPast > $1.completedAt ?? Date.distantPast }
+
+            await setFocusTasksFromCurrentOrder()
         } catch {
             errorMessage = "Failed to load tasks: \(error.localizedDescription)"
             showAlert = true
@@ -78,6 +87,8 @@ class PrioritizationViewModel: ObservableObject {
             // Add to task list
             allTasks.append(newTask)
 
+            await setFocusTasksFromCurrentOrder()
+
             // Reset input
             newTaskTitle = ""
             showAddTaskDialog = false
@@ -105,6 +116,8 @@ class PrioritizationViewModel: ObservableObject {
             // Add to task list
             allTasks.append(newTask)
 
+            await setFocusTasksFromCurrentOrder()
+
             // Track last added task for showing input below it
             lastAddedTaskId = newTask.id
 
@@ -124,6 +137,18 @@ class PrioritizationViewModel: ObservableObject {
         lastAddedTaskId = nil
     }
 
+    /// Delete a task
+    func deleteTask(_ task: TodoTask) async {
+        do {
+            try await taskService.deleteTask(task.id)
+            allTasks.removeAll { $0.id == task.id }
+            completedTasks.removeAll { $0.id == task.id }
+        } catch {
+            errorMessage = "Failed to delete task: \(error.localizedDescription)"
+            showAlert = true
+        }
+    }
+
     // MARK: - Private Methods
 
     private func scheduleAutoSave() {
@@ -139,12 +164,37 @@ class PrioritizationViewModel: ObservableObject {
         }
     }
 
+    private func setupTaskChangeObserver() {
+        NotificationCenter.default.publisher(for: .tasksChanged)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                guard let self else { return }
+                Task {
+                    await self.loadTasks()
+                }
+            }
+            .store(in: &cancellables)
+    }
+
     private func savePrioritization() async {
         do {
             // Save priority order for all tasks
             try await taskService.updateTaskPriorities(allTasks.map { $0.id })
+            
+            // Mark top 5 tasks as focus tasks
+            await setFocusTasksFromCurrentOrder()
         } catch {
             errorMessage = "Failed to save: \(error.localizedDescription)"
+            showAlert = true
+        }
+    }
+
+    private func setFocusTasksFromCurrentOrder() async {
+        do {
+            let focusTaskIds = Array(allTasks.prefix(5).map { $0.id })
+            try await taskService.updateFocusTasks(focusTaskIds)
+        } catch {
+            errorMessage = "Failed to set focus tasks: \(error.localizedDescription)"
             showAlert = true
         }
     }
